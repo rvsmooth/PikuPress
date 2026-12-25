@@ -1,1405 +1,1824 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="auto">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PikuPress — Client-Side PDF Booklet Maker & Imposition Studio</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Standard Synchronous CDN Libraries -->
-    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                        serif: ['Newsreader', 'Georgia', 'serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    }
-                }
-            }
-        };
-    </script>
-    <style>
-        :root,
-        html[data-theme="light"] {
-            --bg-app: #F8FAFC;
-            --bg-surface: #FFFFFF;
-            --bg-surface-alt: #F1F5F9;
-            --bg-desk: #E2E8F0;
-            --desk-dot: #CBD5E1;
-            --border-subtle: #E2E8F0;
-            --border-strong: #CBD5E1;
-            --text-primary: #0F172A;
-            --text-secondary: #475569;
-            --text-muted: #64748B;
-            --accent: #D95D39;
-            --accent-hover: #C24B28;
-            --accent-soft: #FFF5F2;
-            --accent-border: #FCD5C9;
-            --sheet-shadow: 0 20px 38px -12px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PikuPress — Client-Side PDF Booklet Imposition Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #f1f5f9;
+      --bg-preview-desk: #e2e8f0;
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: #eef2ff;
+      --accent-text: #4338ca;
+      --input-bg: #ffffff;
+      --shadow-sheet: 0 20px 35px -10px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+    }
 
-        html[data-theme="dark"] {
-            --bg-app: #0F1115;
-            --bg-surface: #171A21;
-            --bg-surface-alt: #21252F;
-            --bg-desk: #090A0D;
-            --desk-dot: #1E222B;
-            --border-subtle: #272B36;
-            --border-strong: #373D4D;
-            --text-primary: #F8FAFC;
-            --text-secondary: #CBD5E1;
-            --text-muted: #94A3B8;
-            --accent: #E26946;
-            --accent-hover: #D95D39;
-            --accent-soft: rgba(226, 105, 70, 0.15);
-            --accent-border: rgba(226, 105, 70, 0.35);
-            --sheet-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.7), 0 6px 16px -4px rgba(0, 0, 0, 0.5);
-        }
+    html.dark {
+      --bg-app: #090d16;
+      --bg-surface: #111827;
+      --bg-surface-alt: #1e293b;
+      --bg-preview-desk: #060911;
+      --border-subtle: #1f2937;
+      --border-strong: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --accent-text: #a5b4fc;
+      --input-bg: #0f172a;
+      --shadow-sheet: 0 24px 42px -12px rgba(0, 0, 0, 0.65), 0 6px 16px -4px rgba(0, 0, 0, 0.45);
+    }
 
-        body {
-            background-color: var(--bg-app);
-            color: var(--text-primary);
-            transition: background-color 0.2s ease, color 0.2s ease;
-        }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
 
-        .ui-surface {
-            background-color: var(--bg-surface);
-            border-color: var(--border-subtle);
-        }
+    .surface {
+      background-color: var(--bg-surface);
+      border-color: var(--border-subtle);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .surface-alt {
+      background-color: var(--bg-surface-alt);
+      border-color: var(--border-subtle);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .preview-desk {
+      background-color: var(--bg-preview-desk);
+      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+      background-size: 20px 20px;
+      transition: background-color 0.2s ease;
+    }
+    .text-main { color: var(--text-primary); }
+    .text-sub { color: var(--text-secondary); }
+    .text-dim { color: var(--text-muted); }
+    .border-line { border-color: var(--border-subtle); }
+    .border-line-strong { border-color: var(--border-strong); }
 
-        .ui-surface-alt {
-            background-color: var(--bg-surface-alt);
-            border-color: var(--border-subtle);
-        }
+    .studio-input, .studio-select {
+      background-color: var(--input-bg);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.65rem;
+      font-size: 0.8125rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .studio-input:focus, .studio-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
 
-        .ui-input {
-            background-color: var(--bg-surface-alt);
-            border: 1px solid var(--border-strong);
-            color: var(--text-primary);
-        }
-        .ui-input:focus {
-            outline: none;
-            border-color: var(--accent);
-        }
+    .seg-group {
+      display: inline-flex;
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.6rem;
+      padding: 0.2rem;
+    }
+    .seg-btn {
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 0.35rem 0.6rem;
+      border-radius: 0.42rem;
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      white-space: nowrap;
+    }
+    .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn.active {
+      background-color: var(--bg-surface);
+      color: var(--accent-text);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
 
-        .ui-text-primary { color: var(--text-primary); }
-        .ui-text-secondary { color: var(--text-secondary); }
-        .ui-text-muted { color: var(--text-muted); }
+    /* Crisp white paper sheets regardless of Dark/Light UI theme */
+    .paper-sheet {
+      background-color: #ffffff !important;
+      box-shadow: var(--shadow-sheet);
+      border-radius: 2px;
+      position: relative;
+      transition: transform 0.2s ease;
+    }
 
-        .btn-accent {
-            background-color: var(--accent);
-            color: #FFFFFF;
-        }
-        .btn-accent:hover:not(:disabled) {
-            background-color: var(--accent-hover);
-        }
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
-        .mode-card {
-            background-color: var(--bg-surface-alt);
-            border: 1px solid var(--border-subtle);
-            color: var(--text-primary);
-        }
-        .mode-card:hover {
-            border-color: var(--border-strong);
-        }
-        .mode-card.active {
-            background-color: var(--accent-soft);
-            border: 2px solid var(--accent);
-        }
-
-        .theme-pill-btn {
-            color: var(--text-secondary);
-        }
-        .theme-pill-btn.active {
-            background-color: var(--bg-surface);
-            color: var(--text-primary);
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-        }
-
-        .workbench-desk {
-            background-color: var(--bg-desk);
-            background-image: radial-gradient(var(--desk-dot) 1px, transparent 1px);
-            background-size: 20px 20px;
-        }
-
-        /* Crisp pure-white PDF sheet canvas frame regardless of dark/light UI theme */
-        .pdf-sheet-frame {
-            background-color: #FFFFFF !important;
-            box-shadow: var(--sheet-shadow);
-        }
-
-        input[type="range"] {
-            accent-color: var(--accent);
-        }
-
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    </style>
-    <script>
-        // Prevent theme flash before initial paint
-        (function () {
-            const pref = localStorage.getItem('pikupress-theme') || 'auto';
-            const sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const resolved = pref === 'auto' ? (sysDark ? 'dark' : 'light') : pref;
-            document.documentElement.setAttribute('data-theme', resolved);
-        })();
-    </script>
+    @media print {
+      body * { visibility: hidden; }
+      #printContainer, #printContainer * { visibility: visible; }
+      #printContainer { position: fixed; left: 0; top: 0; width: 100%; }
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans antialiased">
+<body class="min-h-screen flex flex-col overflow-x-hidden lg:h-screen lg:overflow-hidden">
 
-    <!-- Top Studio Header -->
-    <header class="ui-surface border-b sticky top-0 z-30 backdrop-blur-md">
-        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-            <!-- Brand Wordmark -->
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm" style="background-color: var(--text-primary); color: var(--accent);">
-                    <i data-lucide="book-open" class="w-5 h-5"></i>
-                </div>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <h1 class="font-serif text-xl font-semibold tracking-tight ui-text-primary">PikuPress</h1>
-                        <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border" style="background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent);">
-                            <i data-lucide="shield-check" class="w-3 h-3"></i>
-                            100% Client-Side Private
-                        </span>
-                    </div>
-                    <p class="text-xs ui-text-muted hidden md:block truncate">Browser-Based PDF Booklet Imposition & Print Studio</p>
-                </div>
-            </div>
-
-            <!-- Right Controls: Theme Switcher, File Pill, Print & Download -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <!-- 3-Way Theme Switcher (Light / Dark / Auto) -->
-                <div id="themeSwitcher" class="ui-surface-alt inline-flex items-center rounded-xl p-1 border" role="group" aria-label="Theme Switcher">
-                    <button type="button" data-theme-choice="light" class="theme-pill-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition" title="Light Mode">
-                        <i data-lucide="sun" class="w-3.5 h-3.5"></i>
-                        <span class="hidden md:inline">Light</span>
-                    </button>
-                    <button type="button" data-theme-choice="dark" class="theme-pill-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition" title="Dark Mode">
-                        <i data-lucide="moon" class="w-3.5 h-3.5"></i>
-                        <span class="hidden md:inline">Dark</span>
-                    </button>
-                    <button type="button" data-theme-choice="auto" class="theme-pill-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition" title="Auto System Theme">
-                        <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
-                        <span class="hidden md:inline">Auto</span>
-                    </button>
-                </div>
-
-                <!-- Active Document Pill -->
-                <div id="headerFileInfo" class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl ui-surface-alt border text-xs">
-                    <span id="headerFileName" class="font-medium ui-text-primary max-w-[170px] truncate">document.pdf</span>
-                    <span class="ui-text-muted">•</span>
-                    <span id="headerPageCount" class="font-mono ui-text-secondary">0 pgs</span>
-                    <button id="changeFileBtn" type="button" class="ml-1 font-semibold hover:underline" style="color: var(--accent);">Replace</button>
-                </div>
-
-                <!-- Print Now Button -->
-                <button id="printBtn" type="button" disabled class="ui-surface hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs sm:text-sm font-medium ui-text-primary transition shadow-2xs" title="Print Booklet Now">
-                    <i data-lucide="printer" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Print Now</span>
-                </button>
-
-                <!-- Download Booklet PDF Button -->
-                <button id="downloadBtn" type="button" disabled class="btn-accent disabled:opacity-40 disabled:pointer-events-none inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition shadow-sm">
-                    <i data-lucide="download" class="w-4 h-4"></i>
-                    <span>Download Booklet PDF</span>
-                </button>
-            </div>
+  <!-- TOP NAVIGATION BAR -->
+  <header class="surface border-b px-4 lg:px-6 h-15 py-2.5 flex items-center justify-between gap-3 shrink-0 z-20">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+        <i data-lucide="book-open" class="w-5 h-5"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-bold tracking-tight text-main">PikuPress</h1>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            Local &amp; Private
+          </span>
         </div>
-    </header>
+        <p class="text-[11px] text-dim truncate hidden sm:block">Client-side PDF booklet imposition &amp; signature studio</p>
+      </div>
+    </div>
 
-    <!-- Non-blocking Toast Container -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <!-- Active Document Status Pill -->
+    <div id="docStatusBar" class="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-lg surface-alt border text-xs max-w-md">
+      <i data-lucide="file-text" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i>
+      <span id="headerFileName" class="font-medium text-main truncate">No PDF loaded</span>
+      <span class="text-dim">•</span>
+      <span id="headerPageCount" class="font-mono-code text-sub shrink-0">0 pages</span>
+      <button id="changeFileBtn" type="button" class="ml-1 text-indigo-600 dark:text-indigo-400 hover:underline font-medium shrink-0">
+        Replace
+      </button>
+    </div>
 
-    <!-- Hidden File Input -->
-    <input type="file" id="pdfFileInput" accept="application/pdf" class="hidden">
+    <!-- Right Controls: Theme + Print + Download -->
+    <div class="flex items-center gap-2.5 shrink-0">
+      <!-- 3-Way Theme Switcher -->
+      <div class="seg-group" role="group" aria-label="Theme mode">
+        <button type="button" class="seg-btn theme-btn" data-theme-val="light" title="Light Mode">
+          <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+          <span class="hidden xl:inline">Light</span>
+        </button>
+        <button type="button" class="seg-btn theme-btn" data-theme-val="dark" title="Dark Mode">
+          <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+          <span class="hidden xl:inline">Dark</span>
+        </button>
+        <button type="button" class="seg-btn theme-btn active" data-theme-val="auto" title="Match System Theme">
+          <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+          <span class="hidden xl:inline">Auto</span>
+        </button>
+      </div>
 
-    <!-- Main Studio Layout -->
-    <main class="flex-1 max-w-[1600px] w-full mx-auto flex flex-col lg:flex-row">
+      <button id="printBtn" type="button" disabled class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold surface-alt border text-main hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition">
+        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+        <span>Print</span>
+      </button>
 
-        <!-- LEFT SIDEBAR: Imposition Configuration -->
-        <aside class="w-full lg:w-[400px] xl:w-[430px] shrink-0 ui-surface border-b lg:border-b-0 lg:border-r flex flex-col lg:h-[calc(100vh-4rem)] lg:sticky lg:top-16">
-            <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+      <button id="downloadBtn" type="button" disabled class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>Download Booklet PDF</span>
+      </button>
+    </div>
+  </header>
 
-                <!-- 1. Source Document -->
-                <section class="ui-surface rounded-2xl border p-4 shadow-2xs">
-                    <div class="flex items-center justify-between mb-3">
-                        <h2 class="text-xs font-bold uppercase tracking-wider ui-text-secondary flex items-center gap-2">
-                            <span class="w-5 h-5 rounded-md ui-surface-alt ui-text-primary inline-flex items-center justify-center font-mono text-[11px] border">1</span>
-                            Source PDF
-                        </h2>
-                        <button id="generateSampleBtn" type="button" class="text-xs font-semibold hover:underline inline-flex items-center gap-1" style="color: var(--accent);">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                            Load 10-Page Sample PDF
-                        </button>
-                    </div>
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
 
-                    <div id="miniDropZone" class="border-2 border-dashed rounded-xl p-3.5 text-center cursor-pointer transition ui-surface-alt hover:opacity-90" style="border-color: var(--border-strong);">
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-lg ui-surface border flex items-center justify-center shrink-0" style="color: var(--accent);">
-                                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-                            </div>
-                            <div class="text-left min-w-0 flex-1">
-                                <p id="dropZoneTitle" class="text-sm font-semibold ui-text-primary truncate">Drop PDF here or click to browse</p>
-                                <p id="dropZoneSub" class="text-xs ui-text-muted truncate">Files never leave your browser</p>
-                            </div>
-                        </div>
-                    </div>
+    <!-- LEFT SIDEBAR: IMPOSITION CONTROLS -->
+    <aside class="w-full lg:w-[385px] xl:w-[410px] surface border-b lg:border-b-0 lg:border-r flex flex-col shrink-0 lg:h-full overflow-y-auto">
+      <div class="p-4 space-y-5">
 
-                    <div class="mt-3.5 pt-3.5 border-t grid grid-cols-2 gap-2.5" style="border-color: var(--border-subtle);">
-                        <div>
-                            <label for="pageRangeInput" class="block text-xs font-medium ui-text-secondary mb-1">Page Range</label>
-                            <input type="text" id="pageRangeInput" value="all" placeholder="e.g. 1-10, 12" class="ui-input w-full px-2.5 py-1.5 text-xs font-mono rounded-lg">
-                        </div>
-                        <div>
-                            <label for="blankPadPosition" class="block text-xs font-medium ui-text-secondary mb-1">Blank Page Padding</label>
-                            <select id="blankPadPosition" class="ui-input w-full px-2.5 py-1.5 text-xs rounded-lg">
-                                <option value="end">Pad at End</option>
-                                <option value="inside-back">Pad Inside Back Cover</option>
-                            </select>
-                        </div>
-                    </div>
-                </section>
+        <!-- 1. SOURCE PDF & QUICK ACTIONS -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-dim flex items-center gap-1.5">
+              <i data-lucide="file-up" class="w-3.5 h-3.5 text-indigo-500"></i>
+              1. Source Document
+            </h2>
+            <button id="loadSampleBtn" type="button" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+              Load 10-Page Sample PDF
+            </button>
+          </div>
 
-                <!-- 2. Binding & Imposition Mode -->
-                <section class="ui-surface rounded-2xl border p-4 shadow-2xs space-y-3.5">
-                    <h2 class="text-xs font-bold uppercase tracking-wider ui-text-secondary flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-md ui-surface-alt ui-text-primary inline-flex items-center justify-center font-mono text-[11px] border">2</span>
-                        Binding & Imposition Mode
-                    </h2>
-
-                    <div class="grid grid-cols-2 gap-2" id="bindingModeGroup">
-                        <button type="button" data-mode="saddle" class="binding-btn mode-card active text-left p-2.5 rounded-xl transition">
-                            <div class="font-semibold text-xs">Saddle-Stitch</div>
-                            <div class="text-[11px] ui-text-muted mt-0.5">Folded booklet</div>
-                        </button>
-                        <button type="button" data-mode="signatures" class="binding-btn mode-card text-left p-2.5 rounded-xl transition">
-                            <div class="font-semibold text-xs">Multi-Signature</div>
-                            <div class="text-[11px] ui-text-muted mt-0.5">Perfect binding</div>
-                        </button>
-                        <button type="button" data-mode="cutstack" class="binding-btn mode-card text-left p-2.5 rounded-xl transition">
-                            <div class="font-semibold text-xs">Cut & Stack</div>
-                            <div class="text-[11px] ui-text-muted mt-0.5">Slice stack in half</div>
-                        </button>
-                        <button type="button" data-mode="repeat" class="binding-btn mode-card text-left p-2.5 rounded-xl transition">
-                            <div class="font-semibold text-xs">2-Up Repeat</div>
-                            <div class="text-[11px] ui-text-muted mt-0.5">2 identical copies</div>
-                        </button>
-                    </div>
-
-                    <!-- Signature Size (Multi-Signature Mode) -->
-                    <div id="signatureControlRow" class="hidden pt-1">
-                        <label for="pagesPerSignature" class="block text-xs font-medium ui-text-secondary mb-1">Pages per Signature</label>
-                        <select id="pagesPerSignature" class="ui-input w-full px-2.5 py-1.5 text-xs rounded-lg">
-                            <option value="4">4 pages (1 sheet / signature)</option>
-                            <option value="8">8 pages (2 sheets / signature)</option>
-                            <option value="12">12 pages (3 sheets / signature)</option>
-                            <option value="16" selected>16 pages (4 sheets / signature)</option>
-                            <option value="20">20 pages (5 sheets / signature)</option>
-                            <option value="24">24 pages (6 sheets / signature)</option>
-                            <option value="32">32 pages (8 sheets / signature)</option>
-                        </select>
-                    </div>
-
-                    <!-- Reading Direction & Duplex Flip -->
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <div>
-                            <label for="readingDirection" class="block text-xs font-medium ui-text-secondary mb-1">Reading Direction</label>
-                            <select id="readingDirection" class="ui-input w-full px-2.5 py-1.5 text-xs rounded-lg">
-                                <option value="ltr">Left-to-Right (LTR)</option>
-                                <option value="rtl">Right-to-Left (RTL / Manga)</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="duplexFlip" class="block text-xs font-medium ui-text-secondary mb-1">Duplex Flip Edge</label>
-                            <select id="duplexFlip" class="ui-input w-full px-2.5 py-1.5 text-xs rounded-lg">
-                                <option value="short">Short-Edge Flip</option>
-                                <option value="long">Long-Edge Flip (180°)</option>
-                            </select>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 3. Paper Size, Scaling & Margins -->
-                <section class="ui-surface rounded-2xl border p-4 shadow-2xs space-y-3.5">
-                    <h2 class="text-xs font-bold uppercase tracking-wider ui-text-secondary flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-md ui-surface-alt ui-text-primary inline-flex items-center justify-center font-mono text-[11px] border">3</span>
-                        Paper Size, Scaling & Margins
-                    </h2>
-
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <div>
-                            <label for="paperSizeSelect" class="block text-xs font-medium ui-text-secondary mb-1">Output Sheet Size</label>
-                            <select id="paperSizeSelect" class="ui-input w-full px-2.5 py-1.5 text-xs rounded-lg">
-                                <option value="auto">Auto (2× Source Width)</option>
-                                <option value="a4">A4 Landscape</option>
-                                <option value="letter">US Letter Landscape</option>
-                                <option value="a3">A3 Landscape</option>
-                                <option value="tabloid">Tabloid / Ledger Landscape</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="scalingMode" class="block text-xs font-medium ui-text-secondary mb-1">Page Fit Mode</label>
-                            <select id="scalingMode" class="ui-input w-full px-2.5 py-1.5 text-xs rounded-lg">
-                                <option value="fit">Fit with Margins</option>
-                                <option value="fill">Fill / Stretch Proportionally</option>
-                                <option value="actual">Original 100% Scale</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <div class="flex justify-between text-xs mb-1">
-                                <label for="outerMarginMm" class="font-medium ui-text-secondary">Outer Margins</label>
-                                <span id="outerMarginVal" class="font-mono ui-text-muted">5 mm</span>
-                            </div>
-                            <input type="range" id="outerMarginMm" min="0" max="25" step="0.5" value="5" class="w-full h-1.5 rounded-lg cursor-pointer">
-                        </div>
-                        <div>
-                            <div class="flex justify-between text-xs mb-1">
-                                <label for="gutterMarginMm" class="font-medium ui-text-secondary">Inner Gutter</label>
-                                <span id="gutterMarginVal" class="font-mono ui-text-muted">4 mm</span>
-                            </div>
-                            <input type="range" id="gutterMarginMm" min="0" max="25" step="0.5" value="4" class="w-full h-1.5 rounded-lg cursor-pointer">
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="flex justify-between text-xs mb-1">
-                            <label for="creepPerSheetMm" class="font-medium ui-text-secondary">Paper Creep Compensation</label>
-                            <span id="creepVal" class="font-mono ui-text-muted">0.00 mm</span>
-                        </div>
-                        <input type="range" id="creepPerSheetMm" min="0" max="1.5" step="0.05" value="0" class="w-full h-1.5 rounded-lg cursor-pointer">
-                        <p class="text-[11px] ui-text-muted mt-1">Shifts inner nested sheets inward so trimmed fore-edges stay flush.</p>
-                    </div>
-                </section>
-
-                <!-- 4. Printer's Marks & Finishing Guides -->
-                <section class="ui-surface rounded-2xl border p-4 shadow-2xs space-y-2.5">
-                    <h2 class="text-xs font-bold uppercase tracking-wider ui-text-secondary flex items-center gap-2 mb-2">
-                        <span class="w-5 h-5 rounded-md ui-surface-alt ui-text-primary inline-flex items-center justify-center font-mono text-[11px] border">4</span>
-                        Printer's Marks & Finishing
-                    </h2>
-
-                    <label class="flex items-center justify-between cursor-pointer select-none">
-                        <span class="text-xs ui-text-primary">Center fold line (dashed hairline)</span>
-                        <input type="checkbox" id="markFoldLine" checked class="w-4 h-4 rounded">
-                    </label>
-
-                    <label class="flex items-center justify-between cursor-pointer select-none">
-                        <span class="text-xs ui-text-primary">Corner crop & trim marks</span>
-                        <input type="checkbox" id="markCropMarks" class="w-4 h-4 rounded">
-                    </label>
-
-                    <label class="flex items-center justify-between cursor-pointer select-none">
-                        <span class="text-xs ui-text-primary">Sheet & signature collation slug</span>
-                        <input type="checkbox" id="markSheetSlug" checked class="w-4 h-4 rounded">
-                    </label>
-                </section>
+          <label id="dropZoneMini" class="flex items-center justify-between gap-3 p-3 rounded-xl border-2 border-dashed border-line-strong hover:border-indigo-500 surface-alt cursor-pointer transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <p id="sidebarFileName" class="text-xs font-semibold text-main truncate">Choose or drop a PDF file</p>
+                <p id="sidebarFileMeta" class="text-[11px] text-dim truncate">Processed locally in your browser</p>
+              </div>
             </div>
-        </aside>
-
-        <!-- RIGHT WORKBENCH: Interactive Live Visual Sheet Previewer -->
-        <section class="flex-1 workbench-desk flex flex-col min-w-0">
-
-            <!-- Workbench Top Toolbar -->
-            <div class="ui-surface border-b px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-                <!-- Live Imposition Stats Badge -->
-                <div class="flex items-center gap-2.5 flex-wrap">
-                    <span id="summaryBadge" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold" style="background-color: var(--text-primary); color: var(--bg-surface);">
-                        0 Physical Sheets
-                    </span>
-                    <p id="impositionSummaryText" class="text-xs sm:text-sm font-medium ui-text-secondary">
-                        Upload a PDF or load the 10-page sample booklet to begin
-                    </p>
-                </div>
-
-                <!-- View Mode, Zoom & Sheet Navigator -->
-                <div class="flex items-center gap-2 flex-wrap">
-                    <!-- Single Sheet vs All Sheets Toggle -->
-                    <div class="ui-surface-alt inline-flex rounded-xl p-1 border" role="group">
-                        <button type="button" id="viewSingleSheetBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold ui-surface ui-text-primary shadow-2xs transition">Single Sheet</button>
-                        <button type="button" id="viewAllSheetsBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium ui-text-secondary transition">All Sheets</button>
-                    </div>
-
-                    <!-- Zoom Selector -->
-                    <select id="zoomSelect" class="ui-input px-2.5 py-1.5 text-xs font-mono rounded-xl" title="Preview Zoom">
-                        <option value="fit" selected>Zoom: Fit</option>
-                        <option value="0.75">75%</option>
-                        <option value="1">100%</option>
-                        <option value="1.25">125%</option>
-                    </select>
-
-                    <!-- Sheet Stepper -->
-                    <div id="sheetStepperBox" class="ui-surface border rounded-xl px-1.5 py-1 flex items-center gap-1 shadow-2xs">
-                        <button type="button" id="prevSheetBtn" disabled class="p-1 rounded-lg ui-text-secondary hover:opacity-75 disabled:opacity-30 transition" title="Previous Sheet">
-                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                        </button>
-                        <span id="sheetIndicator" class="px-2 text-xs font-mono font-medium ui-text-primary min-w-[100px] text-center">
-                            Sheet 1 of 1
-                        </span>
-                        <button type="button" id="nextSheetBtn" disabled class="p-1 rounded-lg ui-text-secondary hover:opacity-75 disabled:opacity-30 transition" title="Next Sheet">
-                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Canvas Stage -->
-            <div class="flex-1 p-4 sm:p-8 flex flex-col items-center justify-center relative overflow-auto min-h-[500px]">
-
-                <!-- Hero Empty State -->
-                <div id="heroEmptyState" class="max-w-lg w-full ui-surface border-2 border-dashed rounded-3xl p-8 sm:p-10 text-center shadow-sm" style="border-color: var(--border-strong);">
-                    <div class="w-16 h-16 rounded-2xl border flex items-center justify-center mx-auto mb-5" style="background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent);">
-                        <i data-lucide="book-open-check" class="w-8 h-8"></i>
-                    </div>
-                    <h2 class="font-serif text-2xl font-semibold ui-text-primary mb-2">Turn any PDF into a Printable Booklet</h2>
-                    <p class="text-sm ui-text-secondary mb-6 leading-relaxed">
-                        Arrange pages automatically for saddle-stitch folding, multi-signature perfect binding, or cut-and-stack printing. Vectors stay razor-sharp, and your PDFs never leave your device.
-                    </p>
-                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-                        <button type="button" id="heroUploadBtn" class="btn-accent w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-sm shadow-sm transition inline-flex items-center justify-center gap-2">
-                            <i data-lucide="file-up" class="w-4 h-4"></i>
-                            Select PDF File
-                        </button>
-                        <button type="button" id="heroSampleBtn" class="ui-surface-alt w-full sm:w-auto px-5 py-2.5 rounded-xl border font-medium text-sm ui-text-primary hover:opacity-90 transition inline-flex items-center justify-center gap-2">
-                            <i data-lucide="sparkles" class="w-4 h-4" style="color: var(--accent);"></i>
-                            Load 10-Page Sample PDF
-                        </button>
-                    </div>
-                    <div class="mt-6 pt-5 border-t grid grid-cols-3 gap-2 text-xs ui-text-muted" style="border-color: var(--border-subtle);">
-                        <div><strong class="ui-text-primary block">100% Private</strong>Local browser processing</div>
-                        <div><strong class="ui-text-primary block">Vector Crisp</strong>Preserves fonts & paths</div>
-                        <div><strong class="ui-text-primary block">Print-Shop Ready</strong>Creep, RTL & Signatures</div>
-                    </div>
-                </div>
-
-                <!-- Active Sheet Preview Container -->
-                <div id="previewStage" class="hidden w-full max-w-6xl flex flex-col items-center gap-6">
-                    <!-- Duplex Guidance & Quick Sheet Jump Strip -->
-                    <div class="w-full max-w-4xl ui-surface border rounded-2xl p-3.5 shadow-2xs">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
-                            <div class="flex items-center gap-2 text-xs font-semibold ui-text-primary">
-                                <i data-lucide="info" class="w-4 h-4 shrink-0" style="color: var(--accent);"></i>
-                                <span id="printerInstructionTitle">Duplex Setup: Two-Sided • Flip on Short Edge</span>
-                            </div>
-                            <span id="sheetDimensionsLabel" class="text-[11px] font-mono ui-text-muted">279.4 × 215.9 mm</span>
-                        </div>
-                        <div id="sheetPillStrip" class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
-                    </div>
-
-                    <!-- Dynamic Sheet Cards Mount Point -->
-                    <div id="sheetsRenderMount" class="w-full flex flex-col items-center gap-8"></div>
-                </div>
-            </div>
+            <span class="px-2.5 py-1 rounded-md text-[11px] font-semibold surface border text-main shrink-0">Browse</span>
+            <input id="pdfInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          </label>
         </section>
+
+        <hr class="border-line" />
+
+        <!-- 2. BINDING & IMPOSITION MODE -->
+        <section class="space-y-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-dim flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-indigo-500"></i>
+            2. Binding &amp; Imposition
+          </h2>
+
+          <div class="space-y-1.5">
+            <label for="impositionMode" class="block text-xs font-medium text-sub">Imposition Method</label>
+            <select id="impositionMode" class="studio-select w-full">
+              <option value="saddle">Saddle-Stitch Booklet (Fold all sheets together)</option>
+              <option value="signature">Multi-Signature Perfect Binding (Grouped sections)</option>
+              <option value="cutstack">Cut &amp; Stack (2-Up sequential halves)</option>
+              <option value="repeat">2-Up Repeat (2 identical copies per sheet)</option>
+            </select>
+          </div>
+
+          <!-- Signature Size -->
+          <div id="signatureRow" class="hidden space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="signatureSize" class="text-xs font-medium text-sub">Pages per Signature</label>
+              <span class="text-[11px] text-dim">Multiple of 4</span>
+            </div>
+            <select id="signatureSize" class="studio-select w-full">
+              <option value="4">4 pages (1 sheet per signature)</option>
+              <option value="8">8 pages (2 sheets per signature)</option>
+              <option value="12">12 pages (3 sheets per signature)</option>
+              <option value="16" selected>16 pages (4 sheets per signature)</option>
+              <option value="20">20 pages (5 sheets per signature)</option>
+              <option value="24">24 pages (6 sheets per signature)</option>
+              <option value="32">32 pages (8 sheets per signature)</option>
+            </select>
+          </div>
+
+          <!-- Reading Direction & Duplex Flip -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1.5">
+              <label class="block text-xs font-medium text-sub">Binding Edge</label>
+              <div class="seg-group w-full grid grid-cols-2">
+                <button type="button" class="seg-btn dir-btn active" data-dir="ltr">LTR (Left)</button>
+                <button type="button" class="seg-btn dir-btn" data-dir="rtl">RTL (Right)</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-xs font-medium text-sub">Duplex Flip</label>
+              <div class="seg-group w-full grid grid-cols-2">
+                <button type="button" class="seg-btn flip-btn active" data-flip="short" title="Flip on Short Edge (Standard Booklet)">Short Edge</button>
+                <button type="button" class="seg-btn flip-btn" data-flip="long" title="Flip on Long Edge (Rotates back 180°)">Long Edge</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page Range Filter -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="pageRange" class="text-xs font-medium text-sub">Page Range (Optional)</label>
+              <span class="text-[11px] text-dim">e.g. 1-8, 10, 12-16</span>
+            </div>
+            <input id="pageRange" type="text" placeholder="All pages" class="studio-input w-full" />
+          </div>
+        </section>
+
+        <hr class="border-line" />
+
+        <!-- 3. LAYOUT, PAPER & ALL ROTATION OPTIONS -->
+        <section class="space-y-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-dim flex items-center gap-1.5">
+            <i data-lucide="rotate-cw" class="w-3.5 h-3.5 text-indigo-500"></i>
+            3. Layout, Paper &amp; Rotations
+          </h2>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1.5">
+              <label for="paperSize" class="block text-xs font-medium text-sub">Target Paper Size</label>
+              <select id="paperSize" class="studio-select w-full">
+                <option value="a4" selected>A4 (210 × 297 mm)</option>
+                <option value="letter">US Letter (8.5 × 11 in)</option>
+                <option value="legal">US Legal (8.5 × 14 in)</option>
+                <option value="tabloid">Tabloid / Ledger (11 × 17 in)</option>
+                <option value="a3">A3 (297 × 420 mm)</option>
+                <option value="a5">A5 (148 × 210 mm)</option>
+                <option value="auto">Auto (2× Source Page)</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-xs font-medium text-sub">Booklet Layout</label>
+              <div class="seg-group w-full grid grid-cols-2">
+                <button type="button" class="seg-btn orient-btn active" data-orient="landscape" title="Side-by-side 2-up on Landscape sheet">
+                  <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i>
+                  <span>Landscape</span>
+                </button>
+                <button type="button" class="seg-btn orient-btn" data-orient="portrait" title="Top-and-bottom 2-up on Portrait sheet">
+                  <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i>
+                  <span>Portrait</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- A. Source Page Rotation (Before Imposition) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-medium text-sub">Source Page Rotation</label>
+              <span class="text-[11px] text-dim">Rotates individual input pages</span>
+            </div>
+            <div class="seg-group w-full grid grid-cols-4">
+              <button type="button" class="seg-btn srcrot-btn active" data-srcrot="0" title="Keep original source page angle">0°</button>
+              <button type="button" class="seg-btn srcrot-btn" data-srcrot="90" title="Rotate source pages 90° clockwise">90° CW</button>
+              <button type="button" class="seg-btn srcrot-btn" data-srcrot="180" title="Flip source pages upside down (180°)">180°</button>
+              <button type="button" class="seg-btn srcrot-btn" data-srcrot="270" title="Rotate source pages 90° counter-clockwise">90° CCW</button>
+            </div>
+          </div>
+
+          <!-- B. Output Sheet Rotation (Printer Tray Angle) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-medium text-sub">Output Sheet Rotation (Tray Feed)</label>
+              <span id="sheetRotHint" class="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">A4 Upright Tray</span>
+            </div>
+            <div class="seg-group w-full grid grid-cols-4">
+              <button type="button" class="seg-btn sheetrot-btn" data-sheetrot="0" title="0° — Keep wide landscape sheet unrotated">0° Wide</button>
+              <button type="button" class="seg-btn sheetrot-btn active" data-sheetrot="90" title="90° CW — Turn sheet upright for A4/Letter printer tray">90° CW</button>
+              <button type="button" class="seg-btn sheetrot-btn" data-sheetrot="180" title="180° — Invert entire sheet upside down">180°</button>
+              <button type="button" class="seg-btn sheetrot-btn" data-sheetrot="270" title="90° CCW — Turn sheet upright opposite direction for A4/Letter tray">90° CCW</button>
+            </div>
+          </div>
+
+          <!-- C. Back-Side Extra Rotation Override -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1.5">
+              <label for="backRotation" class="block text-xs font-medium text-sub">Back-Side Rotation</label>
+              <select id="backRotation" class="studio-select w-full">
+                <option value="auto" selected>Auto (Match Duplex Flip)</option>
+                <option value="0">0° (Force Upright Back)</option>
+                <option value="180">180° (Force Inverted Back)</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-xs font-medium text-sub">Preview Angle</label>
+              <div class="seg-group w-full grid grid-cols-2">
+                <button type="button" class="seg-btn prevrot-btn active" data-prevrot="reading" title="Show readable spread upright on screen">Reading</button>
+                <button type="button" class="seg-btn prevrot-btn" data-prevrot="actual" title="Show exact rotated PDF sheet as exported">As Exported</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1.5">
+              <label for="fitMode" class="block text-xs font-medium text-sub">Page Scaling</label>
+              <select id="fitMode" class="studio-select w-full">
+                <option value="fit" selected>Fit Proportionally</option>
+                <option value="fill">Fill Slot (Crop excess)</option>
+                <option value="actual">100% Actual Size</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="blankPadPosition" class="block text-xs font-medium text-sub">Blank Padding</label>
+              <select id="blankPadPosition" class="studio-select w-full">
+                <option value="end" selected>End of Booklet</option>
+                <option value="inside-back">Inside Back Cover</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <hr class="border-line" />
+
+        <!-- 4. MARGINS, CREEP & PRINTER MARKS -->
+        <section class="space-y-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-dim flex items-center gap-1.5">
+            <i data-lucide="ruler" class="w-3.5 h-3.5 text-indigo-500"></i>
+            4. Margins, Creep &amp; Marks
+          </h2>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="space-y-1">
+              <label for="outerMargin" class="block text-[11px] font-medium text-sub">Outer (mm)</label>
+              <input id="outerMargin" type="number" min="0" max="50" step="0.5" value="6" class="studio-input w-full font-mono-code" />
+            </div>
+            <div class="space-y-1">
+              <label for="innerGutter" class="block text-[11px] font-medium text-sub">Gutter (mm)</label>
+              <input id="innerGutter" type="number" min="0" max="50" step="0.5" value="4" class="studio-input w-full font-mono-code" />
+            </div>
+            <div class="space-y-1">
+              <label for="creepMm" class="block text-[11px] font-medium text-sub" title="Compensates for paper thickness pushing inner sheets outward">Creep (mm)</label>
+              <input id="creepMm" type="number" min="0" max="15" step="0.1" value="0" class="studio-input w-full font-mono-code" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <label class="flex items-center gap-2 text-xs text-sub cursor-pointer select-none">
+              <input id="markFold" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Fold Line</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-sub cursor-pointer select-none">
+              <input id="markCrop" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Trim / Crop Marks</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-sub cursor-pointer select-none">
+              <input id="markBorder" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Page Slot Borders</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-sub cursor-pointer select-none">
+              <input id="markSlug" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Collation Slug</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- SUMMARY STATS CARD -->
+        <section id="statsCard" class="surface-alt border rounded-xl p-3 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-main">Imposition Summary</span>
+            <span id="statBadge" class="font-mono-code text-[11px] px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">Ready</span>
+          </div>
+          <div class="grid grid-cols-2 gap-y-1.5 text-[11px]">
+            <span class="text-dim">Selected Source Pages:</span>
+            <span id="statSourcePages" class="font-mono-code font-semibold text-right text-main">—</span>
+
+            <span class="text-dim">Padded Page Count:</span>
+            <span id="statPaddedPages" class="font-mono-code font-semibold text-right text-main">—</span>
+
+            <span class="text-dim">Physical Paper Sheets:</span>
+            <span id="statSheetCount" class="font-mono-code font-semibold text-right text-indigo-600 dark:text-indigo-400">—</span>
+
+            <span class="text-dim">Exported PDF Dimensions:</span>
+            <span id="statExportDims" class="font-mono-code font-semibold text-right text-main">—</span>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKBENCH: LIVE SHEET PREVIEW -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-[520px] lg:h-full overflow-hidden">
+
+      <!-- PREVIEW TOOLBAR -->
+      <div class="surface border-b px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <div class="seg-group">
+            <button type="button" id="viewSingleBtn" class="seg-btn active">
+              <i data-lucide="file" class="w-3.5 h-3.5"></i>
+              <span>Single Sheet</span>
+            </button>
+            <button type="button" id="viewGridBtn" class="seg-btn">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              <span>All Sheets</span>
+            </button>
+          </div>
+
+          <div id="sheetNavigator" class="flex items-center gap-1 ml-1">
+            <button id="prevSheetBtn" type="button" disabled class="p-1.5 rounded-lg surface-alt border text-main hover:opacity-80 disabled:opacity-40">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <span id="sheetIndicator" class="px-2.5 text-xs font-mono-code font-semibold text-main">
+              Sheet 0 / 0
+            </span>
+            <button id="nextSheetBtn" type="button" disabled class="p-1.5 rounded-lg surface-alt border text-main hover:opacity-80 disabled:opacity-40">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Zoom Controls & Duplex Tip -->
+        <div class="flex items-center gap-3">
+          <span id="duplexTip" class="hidden xl:inline-flex items-center gap-1.5 text-[11px] text-sub surface-alt border px-2.5 py-1 rounded-md">
+            <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-500"></i>
+            <span>Sheet Rotated 90° CW (A4 Upright) • Duplex: <strong>Flip on Long Edge</strong></span>
+          </span>
+
+          <div class="flex items-center gap-1 surface-alt border rounded-lg p-0.5">
+            <button id="zoomOutBtn" type="button" class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 text-sub" title="Zoom Out">
+              <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+            </button>
+            <span id="zoomLabel" class="px-1.5 text-[11px] font-mono-code font-semibold text-main">100%</span>
+            <button id="zoomInBtn" type="button" class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 text-sub" title="Zoom In">
+              <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PREVIEW STAGE -->
+      <div id="previewStage" class="flex-1 preview-desk overflow-auto p-6 flex flex-col items-center justify-center relative">
+
+        <!-- EMPTY DROPZONE HERO -->
+        <div id="emptyState" class="max-w-lg w-full surface border-2 border-dashed border-line-strong rounded-2xl p-8 text-center shadow-sm space-y-5">
+          <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
+            <i data-lucide="book-open-check" class="w-7 h-7"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h2 class="text-lg font-bold text-main">Turn any PDF into a ready-to-print booklet</h2>
+            <p class="text-xs text-sub leading-relaxed">
+              Drop your PDF here to paginate spreads side-by-side with full source page rotation (0°, 90°, 180°, 270°), back-side duplex inversion, and sheet tray rotation for A4/Letter printers.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button id="heroUploadBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+              <i data-lucide="folder-open" class="w-4 h-4"></i>
+              <span>Select PDF File</span>
+            </button>
+            <button id="heroSampleBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold surface-alt border text-main hover:opacity-90 transition">
+              <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500"></i>
+              <span>Try 10-Page Sample Zine</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-dim">
+            Runs locally in your browser using <span class="font-mono-code">pdf-lib</span> &amp; <span class="font-mono-code">PDF.js</span>
+          </p>
+        </div>
+
+        <!-- RENDERED SHEET CANVAS WORKSPACE -->
+        <div id="canvasWorkspace" class="hidden w-full flex flex-col items-center gap-8 pb-12"></div>
+
+      </div>
     </main>
-
-    <script>
-        // Configure PDF.js worker cleanly on load
-        if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        }
-
-        // Render Lucide icons
-        function refreshIcons() {
-            if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                window.lucide.createIcons();
-            }
-        }
-
-        // Constants & Standard Paper Sizes in PDF Points (1 in = 72 pt, 1 mm = 2.83464567 pt)
-        const MM_TO_PT = 72 / 25.4;
-        const PAPER_SIZES_PT = {
-            letter:  { w: 11 * 72, h: 8.5 * 72 },
-            a4:      { w: 297 * MM_TO_PT, h: 210 * MM_TO_PT },
-            tabloid: { w: 17 * 72, h: 11 * 72 },
-            a3:      { w: 420 * MM_TO_PT, h: 297 * MM_TO_PT }
-        };
-
-        // Application State
-        const state = {
-            sourceBytes: null,
-            sourceFileName: '',
-            sourcePageCount: 0,
-            sourceFirstPageSize: { w: 396, h: 612 },
-            imposedPdfBytes: null,
-            imposedPdfDocProxy: null,
-            impositionPlan: [], // Array of { sheetNum, signatureNum, side: 'Front'|'Back', leftPage, rightPage, creepShiftPt, rotate180 }
-            activeBindingMode: 'saddle',
-            currentSheetIndex: 0, // 0-based physical sheet index
-            inspectMode: 'single', // 'single' | 'all'
-            zoomLevel: 'fit',
-            debounceTimer: null
-        };
-
-        // Safe DOM helper
-        const $ = (id) => document.getElementById(id);
-
-        // Theme Switcher (Light / Dark / Auto)
-        const themeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-        function applyTheme(choice) {
-            const validChoice = ['light', 'dark', 'auto'].includes(choice) ? choice : 'auto';
-            const resolved = validChoice === 'auto'
-                ? (themeMediaQuery.matches ? 'dark' : 'light')
-                : validChoice;
-
-            document.documentElement.setAttribute('data-theme', resolved);
-            localStorage.setItem('pikupress-theme', validChoice);
-
-            document.querySelectorAll('.theme-pill-btn').forEach((btn) => {
-                const isActive = btn.dataset.themeChoice === validChoice;
-                btn.classList.toggle('active', isActive);
-            });
-        }
-
-        function initTheme() {
-            const saved = localStorage.getItem('pikupress-theme') || 'auto';
-            applyTheme(saved);
-
-            document.querySelectorAll('.theme-pill-btn').forEach((btn) => {
-                btn.addEventListener('click', () => applyTheme(btn.dataset.themeChoice));
-            });
-
-            themeMediaQuery.addEventListener('change', () => {
-                if ((localStorage.getItem('pikupress-theme') || 'auto') === 'auto') {
-                    applyTheme('auto');
-                }
-            });
-        }
-
-        // Toast notification helper
-        function showToast(message, isError = false) {
-            const container = $('toastContainer');
-            if (!container) return;
-            const el = document.createElement('div');
-            el.className = 'px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg transition-all duration-300 transform translate-y-2 opacity-0';
-            el.style.backgroundColor = isError ? '#DC2626' : 'var(--text-primary)';
-            el.style.color = isError ? '#FFFFFF' : 'var(--bg-surface)';
-            el.textContent = message;
-            container.appendChild(el);
-
-            requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
-            setTimeout(() => {
-                el.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => el.remove(), 300);
-            }, 3200);
-        }
-
-        // Generate built-in 10-page sample PDF in memory using pdf-lib
-        async function createSamplePdf() {
-            try {
-                if (!window.PDFLib) {
-                    showToast('PDF engine is still loading, please try again in a moment.', true);
-                    return;
-                }
-                const { PDFDocument, rgb, StandardFonts } = window.PDFLib;
-                const doc = await PDFDocument.create();
-                const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
-                const fontRegular = await doc.embedFont(StandardFonts.Helvetica);
-                const fontItalic = await doc.embedFont(StandardFonts.TimesRomanItalic);
-
-                const totalPages = 10; // Demonstrates automatic padding to 12 pages (3 sheets)
-                const colors = [
-                    rgb(0.85, 0.36, 0.22),
-                    rgb(0.15, 0.24, 0.36),
-                    rgb(0.18, 0.44, 0.38),
-                    rgb(0.52, 0.32, 0.22),
-                    rgb(0.24, 0.33, 0.55),
-                    rgb(0.64, 0.26, 0.36),
-                    rgb(0.20, 0.40, 0.30),
-                    rgb(0.38, 0.27, 0.52),
-                    rgb(0.58, 0.38, 0.16),
-                    rgb(0.14, 0.16, 0.20)
-                ];
-
-                for (let i = 1; i <= totalPages; i++) {
-                    const page = doc.addPage([396, 612]); // Half-letter 5.5 x 8.5 in
-                    const { width, height } = page.getSize();
-                    const accent = colors[(i - 1) % colors.length];
-
-                    page.drawRectangle({
-                        x: 24, y: 24, width: width - 48, height: height - 48,
-                        borderColor: accent, borderWidth: (i === 1 || i === totalPages) ? 3 : 1
-                    });
-
-                    page.drawRectangle({
-                        x: 24, y: height - 74, width: width - 48, height: 50,
-                        color: accent
-                    });
-
-                    const tag = i === 1 ? 'FRONT COVER' : (i === totalPages ? 'BACK COVER' : `SPREAD PAGE ${i}`);
-                    page.drawText(tag, {
-                        x: 40, y: height - 55, size: 12, font: fontBold, color: rgb(1, 1, 1)
-                    });
-
-                    const numStr = String(i);
-                    const numW = fontBold.widthOfTextAtSize(numStr, 110);
-                    page.drawText(numStr, {
-                        x: (width - numW) / 2,
-                        y: height / 2 - 20,
-                        size: 110,
-                        font: fontBold,
-                        color: accent
-                    });
-
-                    const sub = i === 1
-                        ? 'PikuPress Sample Zine (10 Pages)'
-                        : (i === totalPages ? 'Auto-padded to 12 pages (3 sheets)' : 'Inspect margins, fold lines & duplex pairing');
-                    const subW = fontItalic.widthOfTextAtSize(sub, 13);
-                    page.drawText(sub, {
-                        x: (width - subW) / 2,
-                        y: height / 2 - 58,
-                        size: 13,
-                        font: fontItalic,
-                        color: rgb(0.25, 0.25, 0.28)
-                    });
-
-                    for (let l = 0; l < 5; l++) {
-                        page.drawRectangle({
-                            x: 54,
-                            y: 165 - l * 16,
-                            width: l === 4 ? 170 : width - 108,
-                            height: 6,
-                            color: rgb(0.84, 0.85, 0.88)
-                        });
-                    }
-
-                    const folio = `Page ${i} of ${totalPages}`;
-                    const folioW = fontRegular.widthOfTextAtSize(folio, 10);
-                    page.drawText(folio, {
-                        x: (width - folioW) / 2,
-                        y: 42,
-                        size: 10,
-                        font: fontRegular,
-                        color: rgb(0.42, 0.44, 0.48)
-                    });
-                }
-
-                const bytes = await doc.save();
-                await loadPdfBytes(bytes, 'pikupress-sample-zine.pdf');
-                showToast('Loaded 10-page sample PDF (auto-padded to 12 pages / 3 sheets)');
-            } catch (err) {
-                console.error(err);
-                showToast('Could not create sample PDF.', true);
-            }
-        }
-
-        // Load PDF bytes into studio state
-        async function loadPdfBytes(arrayBuffer, fileName) {
-            try {
-                if (!window.PDFLib) {
-                    showToast('PDF library still initializing.', true);
-                    return;
-                }
-                const uint8 = new Uint8Array(arrayBuffer);
-                const probeDoc = await window.PDFLib.PDFDocument.load(uint8, { ignoreEncryption: true });
-                const pageCount = probeDoc.getPageCount();
-                if (pageCount === 0) {
-                    showToast('The selected PDF contains 0 pages.', true);
-                    return;
-                }
-
-                const firstPage = probeDoc.getPage(0);
-                const { width, height } = firstPage.getSize();
-
-                state.sourceBytes = uint8;
-                state.sourceFileName = fileName;
-                state.sourcePageCount = pageCount;
-                state.sourceFirstPageSize = { w: width, h: height };
-                state.currentSheetIndex = 0;
-
-                if ($('dropZoneTitle')) $('dropZoneTitle').textContent = fileName;
-                if ($('dropZoneSub')) $('dropZoneSub').textContent = `${pageCount} pages • ${(width / 72).toFixed(1)} × ${(height / 72).toFixed(1)} in`;
-                if ($('headerFileName')) $('headerFileName').textContent = fileName;
-                if ($('headerPageCount')) $('headerPageCount').textContent = `${pageCount} pgs`;
-                if ($('headerFileInfo')) $('headerFileInfo').classList.remove('hidden');
-                if ($('heroEmptyState')) $('heroEmptyState').classList.add('hidden');
-                if ($('previewStage')) $('previewStage').classList.remove('hidden');
-                if ($('downloadBtn')) $('downloadBtn').disabled = false;
-                if ($('printBtn')) $('printBtn').disabled = false;
-
-                await rebuildBooklet();
-            } catch (err) {
-                console.error(err);
-                showToast('Unable to read PDF. Make sure it is not encrypted with a password.', true);
-            }
-        }
-
-        // Parse page range string ("all" or "1-8, 10")
-        function parsePageRange(rangeStr, maxPages) {
-            const clean = (rangeStr || 'all').trim().toLowerCase();
-            if (!clean || clean === 'all' || clean === '*') {
-                return Array.from({ length: maxPages }, (_, i) => i + 1);
-            }
-            const out = [];
-            for (const part of clean.split(',')) {
-                const t = part.trim();
-                if (!t) continue;
-                if (t.includes('-')) {
-                    const [a, b] = t.split('-');
-                    let start = parseInt(a, 10);
-                    let end = b === '' ? maxPages : parseInt(b, 10);
-                    if (!isNaN(start) && !isNaN(end)) {
-                        start = Math.max(1, Math.min(maxPages, start));
-                        end = Math.max(1, Math.min(maxPages, end));
-                        if (start <= end) {
-                            for (let p = start; p <= end; p++) out.push(p);
-                        } else {
-                            for (let p = start; p >= end; p--) out.push(p);
-                        }
-                    }
-                } else {
-                    const n = parseInt(t, 10);
-                    if (!isNaN(n) && n >= 1 && n <= maxPages) out.push(n);
-                }
-            }
-            return out.length > 0 ? out : Array.from({ length: maxPages }, (_, i) => i + 1);
-        }
-
-        // Compute Imposition Plan
-        function computeImpositionPlan(selectedPages, opts) {
-            const {
-                mode,
-                pagesPerSignature,
-                readingDirection,
-                duplexFlip,
-                blankPadPosition,
-                creepPerSheetPt
-            } = opts;
-
-            const isRTL = readingDirection === 'rtl';
-            const rotateBack180 = duplexFlip === 'long';
-            const plan = [];
-
-            function padToMultiple(arr, multiple) {
-                const rem = arr.length % multiple;
-                if (rem === 0) return [...arr];
-                const blanks = Array(multiple - rem).fill(null);
-                if (blankPadPosition === 'inside-back' && arr.length >= 1) {
-                    const copy = [...arr];
-                    const last = copy.pop();
-                    return [...copy, ...blanks, last];
-                }
-                return [...arr, ...blanks];
-            }
-
-            if (mode === 'repeat') {
-                const padded = padToMultiple(selectedPages, 2);
-                let sheetNum = 1;
-                for (let i = 0; i < padded.length; i += 2) {
-                    plan.push({
-                        sheetNum, signatureNum: 1, side: 'Front',
-                        leftPage: padded[i], rightPage: padded[i],
-                        creepShiftPt: 0, rotate180: false
-                    });
-                    plan.push({
-                        sheetNum, signatureNum: 1, side: 'Back',
-                        leftPage: padded[i + 1], rightPage: padded[i + 1],
-                        creepShiftPt: 0, rotate180: rotateBack180
-                    });
-                    sheetNum++;
-                }
-                return { plan, paddedCount: padded.length };
-            }
-
-            if (mode === 'cutstack') {
-                const padded = padToMultiple(selectedPages, 4);
-                const totalSheets = padded.length / 4;
-                const half = padded.length / 2;
-                for (let s = 0; s < totalSheets; s++) {
-                    const lFront = padded[s * 2];
-                    const lBack = padded[s * 2 + 1];
-                    const rFront = padded[half + s * 2];
-                    const rBack = padded[half + s * 2 + 1];
-                    plan.push({
-                        sheetNum: s + 1, signatureNum: 1, side: 'Front',
-                        leftPage: isRTL ? rFront : lFront,
-                        rightPage: isRTL ? lFront : rFront,
-                        creepShiftPt: 0, rotate180: false
-                    });
-                    plan.push({
-                        sheetNum: s + 1, signatureNum: 1, side: 'Back',
-                        leftPage: isRTL ? lBack : rBack,
-                        rightPage: isRTL ? rBack : lBack,
-                        creepShiftPt: 0, rotate180: rotateBack180
-                    });
-                }
-                return { plan, paddedCount: padded.length };
-            }
-
-            // Saddle-Stitch or Multi-Signature
-            const sigSize = mode === 'signatures' ? Math.max(4, pagesPerSignature) : null;
-            const padded = sigSize ? padToMultiple(selectedPages, sigSize) : padToMultiple(selectedPages, 4);
-            const chunkSize = sigSize || padded.length;
-            const numSigs = padded.length / chunkSize;
-
-            let globalSheet = 1;
-            for (let sig = 0; sig < numSigs; sig++) {
-                const chunk = padded.slice(sig * chunkSize, (sig + 1) * chunkSize);
-                const sheetsInSig = chunk.length / 4;
-                for (let s = 0; s < sheetsInSig; s++) {
-                    const outerBack = chunk[chunk.length - 1 - 2 * s];
-                    const outerFront = chunk[2 * s];
-                    const innerFront = chunk[2 * s + 1];
-                    const innerBack = chunk[chunk.length - 2 - 2 * s];
-                    const creepShiftPt = s * creepPerSheetPt;
-
-                    plan.push({
-                        sheetNum: globalSheet,
-                        signatureNum: sig + 1,
-                        side: 'Front',
-                        leftPage: isRTL ? outerFront : outerBack,
-                        rightPage: isRTL ? outerBack : outerFront,
-                        creepShiftPt,
-                        rotate180: false
-                    });
-                    plan.push({
-                        sheetNum: globalSheet,
-                        signatureNum: sig + 1,
-                        side: 'Back',
-                        leftPage: isRTL ? innerBack : innerFront,
-                        rightPage: isRTL ? innerFront : innerBack,
-                        creepShiftPt,
-                        rotate180: rotateBack180
-                    });
-                    globalSheet++;
-                }
-            }
-            return { plan, paddedCount: padded.length };
-        }
-
-        // Output sheet dimensions in PDF points
-        function getOutputSheetDimensions() {
-            const key = $('paperSizeSelect')?.value || 'auto';
-            if (key === 'auto') {
-                return {
-                    w: state.sourceFirstPageSize.w * 2,
-                    h: state.sourceFirstPageSize.h
-                };
-            }
-            return PAPER_SIZES_PT[key] || PAPER_SIZES_PT.letter;
-        }
-
-        // Build imposed vector PDF with pdf-lib
-        async function buildImposedPdf() {
-            if (!state.sourceBytes || !window.PDFLib) return null;
-
-            const { PDFDocument, rgb, degrees, StandardFonts } = window.PDFLib;
-            const srcDoc = await PDFDocument.load(state.sourceBytes, { ignoreEncryption: true });
-            const outDoc = await PDFDocument.create();
-            const slugFont = await outDoc.embedFont(StandardFonts.Helvetica);
-
-            const selectedPages = parsePageRange($('pageRangeInput')?.value, state.sourcePageCount);
-            const creepPerSheetPt = (parseFloat($('creepPerSheetMm')?.value) || 0) * MM_TO_PT;
-
-            const { plan, paddedCount } = computeImpositionPlan(selectedPages, {
-                mode: state.activeBindingMode,
-                pagesPerSignature: parseInt($('pagesPerSignature')?.value, 10) || 16,
-                readingDirection: $('readingDirection')?.value || 'ltr',
-                duplexFlip: $('duplexFlip')?.value || 'short',
-                blankPadPosition: $('blankPadPosition')?.value || 'end',
-                creepPerSheetPt
-            });
-
-            state.impositionPlan = plan;
-
-            // Embed unique source pages once for crisp vector output
-            const uniquePages = [...new Set(selectedPages)];
-            const embeddedMap = new Map();
-            if (uniquePages.length > 0) {
-                const indices = uniquePages.map((p) => p - 1);
-                const embedded = await outDoc.embedPdf(srcDoc, indices);
-                uniquePages.forEach((pNum, i) => embeddedMap.set(pNum, embedded[i]));
-            }
-
-            const { w: sheetW, h: sheetH } = getOutputSheetDimensions();
-            const halfW = sheetW / 2;
-            const outerMarginPt = (parseFloat($('outerMarginMm')?.value) || 0) * MM_TO_PT;
-            const gutterMarginPt = (parseFloat($('gutterMarginMm')?.value) || 0) * MM_TO_PT;
-            const scalingMode = $('scalingMode')?.value || 'fit';
-
-            const drawFoldLine = $('markFoldLine')?.checked;
-            const drawCropMarks = $('markCropMarks')?.checked;
-            const drawSheetSlug = $('markSheetSlug')?.checked;
-
-            for (const step of plan) {
-                const page = outDoc.addPage([sheetW, sheetH]);
-
-                const renderHalf = (srcPageNum, side) => {
-                    if (!srcPageNum || !embeddedMap.has(srcPageNum)) return;
-                    const emb = embeddedMap.get(srcPageNum);
-                    const creep = step.creepShiftPt || 0;
-
-                    // Creep shifts inner nested sheets slightly inward toward spine so fore-edges align after trim
-                    let boxX, boxW;
-                    if (side === 'left') {
-                        boxX = outerMarginPt + creep;
-                        boxW = Math.max(10, halfW - gutterMarginPt - boxX);
-                    } else {
-                        boxX = halfW + gutterMarginPt;
-                        boxW = Math.max(10, sheetW - outerMarginPt - creep - boxX);
-                    }
-                    const boxY = outerMarginPt;
-                    const boxH = Math.max(10, sheetH - outerMarginPt * 2);
-
-                    let drawW, drawH;
-                    if (scalingMode === 'actual') {
-                        drawW = emb.width;
-                        drawH = emb.height;
-                    } else if (scalingMode === 'fill') {
-                        const scale = Math.max(boxW / emb.width, boxH / emb.height);
-                        drawW = emb.width * scale;
-                        drawH = emb.height * scale;
-                    } else {
-                        const scale = Math.min(boxW / emb.width, boxH / emb.height);
-                        drawW = emb.width * scale;
-                        drawH = emb.height * scale;
-                    }
-
-                    const drawX = side === 'left' ? boxX + (boxW - drawW) : boxX;
-                    const drawY = boxY + (boxH - drawH) / 2;
-
-                    page.drawPage(emb, {
-                        x: drawX,
-                        y: drawY,
-                        width: drawW,
-                        height: drawH
-                    });
-                };
-
-                renderHalf(step.leftPage, 'left');
-                renderHalf(step.rightPage, 'right');
-
-                // Center fold line
-                if (drawFoldLine) {
-                    for (let y = 6; y < sheetH - 6; y += 8) {
-                        page.drawLine({
-                            start: { x: halfW, y },
-                            end: { x: halfW, y: Math.min(y + 4, sheetH - 6) },
-                            thickness: 0.6,
-                            color: rgb(0.55, 0.58, 0.62)
-                        });
-                    }
-                }
-
-                // Corner crop marks
-                if (drawCropMarks) {
-                    const m = Math.max(8, outerMarginPt);
-                    const len = 10;
-                    const c = rgb(0.2, 0.22, 0.25);
-                    const marks = [
-                        [[m - len, sheetH - m], [m - 2, sheetH - m]],
-                        [[m, sheetH - m + 2], [m, sheetH - m + len]],
-                        [[sheetW - m + 2, sheetH - m], [sheetW - m + len, sheetH - m]],
-                        [[sheetW - m, sheetH - m + 2], [sheetW - m, sheetH - m + len]],
-                        [[m - len, m], [m - 2, m]],
-                        [[m, m - len], [m, m - 2]],
-                        [[sheetW - m + 2, m], [sheetW - m + len, m]],
-                        [[sheetW - m, m - len], [sheetW - m, m - 2]],
-                        [[halfW, sheetH - 2], [halfW, sheetH - 10]],
-                        [[halfW, 2], [halfW, 10]]
-                    ];
-                    for (const [sPt, ePt] of marks) {
-                        page.drawLine({ start: { x: sPt[0], y: sPt[1] }, end: { x: ePt[0], y: ePt[1] }, thickness: 0.5, color: c });
-                    }
-                }
-
-                // Sheet & signature collation slug
-                if (drawSheetSlug) {
-                    const lTxt = step.leftPage ? `p.${step.leftPage}` : 'Blank';
-                    const rTxt = step.rightPage ? `p.${step.rightPage}` : 'Blank';
-                    const sigTxt = state.activeBindingMode === 'signatures' ? `Sig ${step.signatureNum} • ` : '';
-                    const slug = `${sigTxt}Sheet ${step.sheetNum} (${step.side}) — [${lTxt} | ${rTxt}]`;
-                    page.drawText(slug, {
-                        x: Math.max(12, outerMarginPt),
-                        y: 5,
-                        size: 6.5,
-                        font: slugFont,
-                        color: rgb(0.45, 0.48, 0.52)
-                    });
-                }
-
-                if (step.rotate180) {
-                    page.setRotation(degrees(180));
-                }
-            }
-
-            const imposedBytes = await outDoc.save();
-            return { imposedBytes, selectedCount: selectedPages.length, paddedCount };
-        }
-
-        // Render a PDF.js page onto a crisp white HTML5 canvas
-        async function renderPageToCanvas(pdfProxy, pageNum1Based, canvas, maxCssWidth) {
-            if (!pdfProxy || pageNum1Based < 1 || pageNum1Based > pdfProxy.numPages) return;
-            const page = await pdfProxy.getPage(pageNum1Based);
-            const baseVp = page.getViewport({ scale: 1 });
-
-            let cssScale;
-            if (state.zoomLevel === 'fit') {
-                cssScale = Math.min(1.6, maxCssWidth / baseVp.width);
-            } else {
-                cssScale = parseFloat(state.zoomLevel) || 1;
-            }
-
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            const renderVp = page.getViewport({ scale: cssScale * dpr });
-
-            canvas.width = Math.floor(renderVp.width);
-            canvas.height = Math.floor(renderVp.height);
-            canvas.style.width = `${Math.floor(baseVp.width * cssScale)}px`;
-            canvas.style.height = `${Math.floor(baseVp.height * cssScale)}px`;
-
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
-        }
-
-        // Render preview cards (Single Sheet Front+Back pair or All Sheets)
-        async function renderPreviewStage() {
-            const mount = $('sheetsRenderMount');
-            if (!mount || !state.imposedPdfDocProxy || state.impositionPlan.length === 0) return;
-
-            const totalPhysicalSheets = Math.ceil(state.impositionPlan.length / 2);
-            if (state.currentSheetIndex >= totalPhysicalSheets) {
-                state.currentSheetIndex = Math.max(0, totalPhysicalSheets - 1);
-            }
-
-            const sheetIndicesToRender = state.inspectMode === 'all'
-                ? Array.from({ length: totalPhysicalSheets }, (_, i) => i)
-                : [state.currentSheetIndex];
-
-            mount.innerHTML = '';
-            const stageW = $('previewStage')?.clientWidth || 840;
-            const maxHalfCardW = Math.max(260, Math.min(480, (stageW - 48) / 2));
-
-            for (const sIdx of sheetIndicesToRender) {
-                const frontIdx = sIdx * 2;
-                const backIdx = sIdx * 2 + 1;
-                const frontStep = state.impositionPlan[frontIdx];
-                const backStep = state.impositionPlan[backIdx];
-
-                const sheetBlock = document.createElement('div');
-                sheetBlock.className = 'w-full ui-surface border rounded-2xl p-4 sm:p-5 shadow-2xs';
-
-                const sigBadge = state.activeBindingMode === 'signatures'
-                    ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border" style="background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent);">Signature ${frontStep.signatureNum}</span>`
-                    : '';
-
-                sheetBlock.innerHTML = `
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b" style="border-color: var(--border-subtle);">
-                        <div class="flex items-center gap-2">
-                            <span class="font-mono text-xs font-bold ui-text-primary">PHYSICAL SHEET ${frontStep.sheetNum} OF ${totalPhysicalSheets}</span>
-                            ${sigBadge}
-                        </div>
-                        <span class="text-xs ui-text-muted font-mono">Duplex: ${frontStep.sheetNum * 2 - 1} & ${frontStep.sheetNum * 2}</span>
-                    </div>
-                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-                        <div class="flex flex-col items-center min-w-0">
-                            <div class="w-full flex items-center justify-between mb-1.5 px-1">
-                                <span class="text-xs font-bold uppercase tracking-wider ui-text-secondary">Front Side</span>
-                                <span class="text-xs font-mono ui-surface-alt border px-2 py-0.5 rounded ui-text-primary">Left: ${frontStep.leftPage ? 'p.' + frontStep.leftPage : 'Blank'} | Right: ${frontStep.rightPage ? 'p.' + frontStep.rightPage : 'Blank'}</span>
-                            </div>
-                            <div class="pdf-sheet-frame rounded-sm border overflow-hidden max-w-full" style="border-color: var(--border-strong);">
-                                <canvas class="front-canvas block max-w-full h-auto"></canvas>
-                            </div>
-                        </div>
-                        <div class="flex flex-col items-center min-w-0">
-                            <div class="w-full flex items-center justify-between mb-1.5 px-1">
-                                <span class="text-xs font-bold uppercase tracking-wider ui-text-secondary">Back Side ${backStep && backStep.rotate180 ? '(Rotated 180°)' : ''}</span>
-                                <span class="text-xs font-mono ui-surface-alt border px-2 py-0.5 rounded ui-text-primary">Left: ${backStep && backStep.leftPage ? 'p.' + backStep.leftPage : 'Blank'} | Right: ${backStep && backStep.rightPage ? 'p.' + backStep.rightPage : 'Blank'}</span>
-                            </div>
-                            <div class="pdf-sheet-frame rounded-sm border overflow-hidden max-w-full" style="border-color: var(--border-strong);">
-                                <canvas class="back-canvas block max-w-full h-auto"></canvas>
-                            </div>
-                        </div>
-                    </div>
-                `;
-
-                mount.appendChild(sheetBlock);
-
-                const frontCanvas = sheetBlock.querySelector('.front-canvas');
-                const backCanvas = sheetBlock.querySelector('.back-canvas');
-
-                await renderPageToCanvas(state.imposedPdfDocProxy, frontIdx + 1, frontCanvas, maxHalfCardW);
-                if (backStep) {
-                    await renderPageToCanvas(state.imposedPdfDocProxy, backIdx + 1, backCanvas, maxHalfCardW);
-                }
-            }
-
-            // Update Stepper & Pills
-            if ($('sheetIndicator')) {
-                $('sheetIndicator').textContent = `Sheet ${state.currentSheetIndex + 1} of ${totalPhysicalSheets}`;
-            }
-            if ($('prevSheetBtn')) $('prevSheetBtn').disabled = state.inspectMode === 'all' || state.currentSheetIndex <= 0;
-            if ($('nextSheetBtn')) $('nextSheetBtn').disabled = state.inspectMode === 'all' || state.currentSheetIndex >= totalPhysicalSheets - 1;
-
-            document.querySelectorAll('.sheet-jump-pill').forEach((pill, idx) => {
-                const isSelected = state.inspectMode === 'all' || idx === state.currentSheetIndex;
-                if (isSelected) {
-                    pill.style.backgroundColor = 'var(--accent)';
-                    pill.style.borderColor = 'var(--accent)';
-                    pill.style.color = '#FFFFFF';
-                } else {
-                    pill.style.backgroundColor = 'var(--bg-surface-alt)';
-                    pill.style.borderColor = 'var(--border-subtle)';
-                    pill.style.color = 'var(--text-primary)';
-                }
-            });
-        }
-
-        // Full rebuild pipeline
-        async function rebuildBooklet() {
-            if (!state.sourceBytes) return;
-            try {
-                const res = await buildImposedPdf();
-                if (!res) return;
-
-                state.imposedPdfBytes = res.imposedBytes;
-                const copyForViewer = res.imposedBytes.slice(0);
-                state.imposedPdfDocProxy = await window.pdfjsLib.getDocument({ data: copyForViewer }).promise;
-
-                const totalSheets = Math.ceil(state.impositionPlan.length / 2);
-                const blanksAdded = res.paddedCount - res.selectedCount;
-                const { w, h } = getOutputSheetDimensions();
-
-                if ($('summaryBadge')) {
-                    $('summaryBadge').textContent = `${totalSheets} Physical ${totalSheets === 1 ? 'Sheet' : 'Sheets'}`;
-                }
-                if ($('impositionSummaryText')) {
-                    $('impositionSummaryText').textContent = blanksAdded > 0
-                        ? `Source: ${res.selectedCount} pgs → Padded: ${res.paddedCount} pgs (+${blanksAdded} blank)`
-                        : `Source: ${res.selectedCount} pgs (Exact multiple, 0 blanks added)`;
-                }
-                if ($('sheetDimensionsLabel')) {
-                    $('sheetDimensionsLabel').textContent = `${(w / MM_TO_PT).toFixed(1)} × ${(h / MM_TO_PT).toFixed(1)} mm`;
-                }
-                if ($('printerInstructionTitle')) {
-                    const flipTxt = $('duplexFlip')?.value === 'long'
-                        ? 'Flip on Long Edge (backs rotated 180°)'
-                        : 'Flip on Short Edge (standard booklet duplex)';
-                    $('printerInstructionTitle').textContent = `Duplex Setup: Two-Sided • ${flipTxt}`;
-                }
-
-                // Populate Sheet Jump Pills
-                const strip = $('sheetPillStrip');
-                if (strip) {
-                    strip.innerHTML = '';
-                    for (let s = 0; s < totalSheets; s++) {
-                        const f = state.impositionPlan[s * 2];
-                        const b = state.impositionPlan[s * 2 + 1];
-                        const btn = document.createElement('button');
-                        btn.type = 'button';
-                        btn.className = 'sheet-jump-pill shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-mono transition';
-                        const sigTag = state.activeBindingMode === 'signatures' ? `Sig${f.signatureNum} • ` : '';
-                        btn.textContent = `${sigTag}Sheet ${s + 1} [${f.leftPage || '∅'}|${f.rightPage || '∅'} / ${b?.leftPage || '∅'}|${b?.rightPage || '∅'}]`;
-                        btn.addEventListener('click', () => {
-                            state.inspectMode = 'single';
-                            syncInspectModeButtons();
-                            state.currentSheetIndex = s;
-                            renderPreviewStage();
-                        });
-                        strip.appendChild(btn);
-                    }
-                }
-
-                await renderPreviewStage();
-            } catch (err) {
-                console.error('Imposition rebuild error:', err);
-                showToast('Error generating booklet preview.', true);
-            }
-        }
-
-        function scheduleRebuild() {
-            clearTimeout(state.debounceTimer);
-            state.debounceTimer = setTimeout(rebuildBooklet, 120);
-        }
-
-        function syncInspectModeButtons() {
-            const singleBtn = $('viewSingleSheetBtn');
-            const allBtn = $('viewAllSheetsBtn');
-            if (!singleBtn || !allBtn) return;
-            if (state.inspectMode === 'single') {
-                singleBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold ui-surface ui-text-primary shadow-2xs transition';
-                allBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium ui-text-secondary transition';
-            } else {
-                allBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold ui-surface ui-text-primary shadow-2xs transition';
-                singleBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium ui-text-secondary transition';
-            }
-        }
-
-        // Download generated booklet PDF
-        function downloadImposedPdf() {
-            if (!state.imposedPdfBytes) return;
-            const blob = new Blob([state.imposedPdfBytes], { type: 'application/pdf' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            const base = state.sourceFileName.replace(/\.pdf$/i, '') || 'document';
-            a.href = url;
-            a.download = `${base}-booklet.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 5000);
-            showToast(`Downloaded ${base}-booklet.pdf`);
-        }
-
-        // Print generated booklet PDF directly
-        function printImposedPdf() {
-            if (!state.imposedPdfBytes) return;
-            const blob = new Blob([state.imposedPdfBytes], { type: 'application/pdf' });
-            const url = URL.createObjectURL(blob);
-            const iframe = document.createElement('iframe');
-            iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-            iframe.src = url;
-            document.body.appendChild(iframe);
-            iframe.onload = () => {
-                try {
-                    iframe.contentWindow.focus();
-                    iframe.contentWindow.print();
-                } catch (e) {
-                    window.open(url, '_blank');
-                }
-            };
-        }
-
-        // Wire up all DOM listeners safely
-        function bindEvents() {
-            const triggerFile = () => $('pdfFileInput')?.click();
-            $('miniDropZone')?.addEventListener('click', triggerFile);
-            $('heroUploadBtn')?.addEventListener('click', triggerFile);
-            $('changeFileBtn')?.addEventListener('click', triggerFile);
-
-            $('pdfFileInput')?.addEventListener('change', async (e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                    const buf = await file.arrayBuffer();
-                    await loadPdfBytes(buf, file.name);
-                }
-                e.target.value = '';
-            });
-
-            // Drag and drop
-            ['dragenter', 'dragover'].forEach((evt) => {
-                document.body.addEventListener(evt, (e) => e.preventDefault());
-            });
-            document.body.addEventListener('drop', async (e) => {
-                e.preventDefault();
-                const file = e.dataTransfer?.files?.[0];
-                if (file && file.type === 'application/pdf') {
-                    const buf = await file.arrayBuffer();
-                    await loadPdfBytes(buf, file.name);
-                } else if (file) {
-                    showToast('Please drop a valid PDF file.', true);
-                }
-            });
-
-            $('generateSampleBtn')?.addEventListener('click', createSamplePdf);
-            $('heroSampleBtn')?.addEventListener('click', createSamplePdf);
-            $('downloadBtn')?.addEventListener('click', downloadImposedPdf);
-            $('printBtn')?.addEventListener('click', printImposedPdf);
-
-            // Binding mode cards
-            document.querySelectorAll('.binding-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.binding-btn').forEach((b) => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    state.activeBindingMode = btn.dataset.mode;
-                    const sigRow = $('signatureControlRow');
-                    if (sigRow) {
-                        sigRow.classList.toggle('hidden', state.activeBindingMode !== 'signatures');
-                    }
-                    scheduleRebuild();
-                });
-            });
-
-            // Sliders
-            $('outerMarginMm')?.addEventListener('input', (e) => {
-                if ($('outerMarginVal')) $('outerMarginVal').textContent = `${parseFloat(e.target.value).toFixed(1).replace(/\.0$/, '')} mm`;
-                scheduleRebuild();
-            });
-            $('gutterMarginMm')?.addEventListener('input', (e) => {
-                if ($('gutterMarginVal')) $('gutterMarginVal').textContent = `${parseFloat(e.target.value).toFixed(1).replace(/\.0$/, '')} mm`;
-                scheduleRebuild();
-            });
-            $('creepPerSheetMm')?.addEventListener('input', (e) => {
-                if ($('creepVal')) $('creepVal').textContent = `${parseFloat(e.target.value).toFixed(2)} mm`;
-                scheduleRebuild();
-            });
-
-            // Reactive inputs
-            ['pageRangeInput', 'blankPadPosition', 'pagesPerSignature', 'readingDirection', 'duplexFlip', 'paperSizeSelect', 'scalingMode', 'markFoldLine', 'markCropMarks', 'markSheetSlug'].forEach((id) => {
-                const el = $(id);
-                if (!el) return;
-                el.addEventListener('change', scheduleRebuild);
-                if (el.tagName === 'INPUT' && el.type === 'text') {
-                    el.addEventListener('input', scheduleRebuild);
-                }
-            });
-
-            // Preview toolbar controls
-            $('viewSingleSheetBtn')?.addEventListener('click', () => {
-                state.inspectMode = 'single';
-                syncInspectModeButtons();
-                renderPreviewStage();
-            });
-            $('viewAllSheetsBtn')?.addEventListener('click', () => {
-                state.inspectMode = 'all';
-                syncInspectModeButtons();
-                renderPreviewStage();
-            });
-            $('zoomSelect')?.addEventListener('change', (e) => {
-                state.zoomLevel = e.target.value;
-                renderPreviewStage();
-            });
-            $('prevSheetBtn')?.addEventListener('click', () => {
-                if (state.currentSheetIndex > 0) {
-                    state.currentSheetIndex--;
-                    renderPreviewStage();
-                }
-            });
-            $('nextSheetBtn')?.addEventListener('click', () => {
-                const total = Math.ceil(state.impositionPlan.length / 2);
-                if (state.currentSheetIndex + 1 < total) {
-                    state.currentSheetIndex++;
-                    renderPreviewStage();
-                }
-            });
-
-            window.addEventListener('keydown', (e) => {
-                if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
-                if (!state.imposedPdfDocProxy) return;
-                if (e.key === 'ArrowLeft') $('prevSheetBtn')?.click();
-                if (e.key === 'ArrowRight') $('nextSheetBtn')?.click();
-            });
-
-            let resizeTimer;
-            window.addEventListener('resize', () => {
-                clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(() => {
-                    if (state.imposedPdfDocProxy) renderPreviewStage();
-                }, 180);
-            });
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            initTheme();
-            refreshIcons();
-            bindEvents();
+  </div>
+
+  <!-- Hidden Print Frame -->
+  <iframe id="printFrame" class="hidden"></iframe>
+
+  <script>
+    // =========================================================================
+    // 1. INITIALIZATION & THEME MANAGEMENT (LIGHT / DARK / AUTO)
+    // =========================================================================
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const THEME_STORAGE_KEY = 'pikupress-theme';
+    const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function applyTheme(mode) {
+      document.documentElement.setAttribute('data-theme', mode);
+      const isDark = mode === 'dark' || (mode === 'auto' && mediaQueryDark.matches);
+      document.documentElement.classList.toggle('dark', isDark);
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.themeVal === mode);
+      });
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
+      applyTheme(saved);
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.themeVal;
+          localStorage.setItem(THEME_STORAGE_KEY, val);
+          applyTheme(val);
         });
-    </script>
+      });
+
+      mediaQueryDark.addEventListener('change', () => {
+        if ((localStorage.getItem(THEME_STORAGE_KEY) || 'auto') === 'auto') {
+          applyTheme('auto');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 2. APPLICATION STATE & PAPER DIMENSIONS (POINTS: 72 PT = 1 INCH)
+    // =========================================================================
+    const MM_TO_PT = 72 / 25.4;
+
+    const PAPER_SIZES_PORTRAIT = {
+      a4: [595.28, 841.89],
+      letter: [612, 792],
+      legal: [612, 1008],
+      tabloid: [792, 1224],
+      a3: [841.89, 1190.55],
+      a5: [419.53, 595.28]
+    };
+
+    const state = {
+      fileName: '',
+      sourceBytes: null,
+      pdfjsDoc: null,
+      totalSourcePages: 0,
+      firstPageSize: [595.28, 841.89],
+
+      // Imposition settings
+      mode: 'saddle',            // 'saddle' | 'signature' | 'cutstack' | 'repeat'
+      signatureSize: 16,
+      direction: 'ltr',          // 'ltr' | 'rtl'
+      flipEdge: 'short',         // 'short' | 'long'
+      orientation: 'landscape',  // 'landscape' | 'portrait'
+      paperSize: 'a4',
+      fitMode: 'fit',            // 'fit' | 'fill' | 'actual'
+      blankPadPosition: 'end',   // 'end' | 'inside-back'
+      pageRange: '',
+
+      // Complete Rotation Controls
+      sourceRotation: 0,         // 0 | 90 | 180 | 270 (clockwise degrees applied to each source page)
+      sheetRotation: 90,         // 0 | 90 | 180 | 270 (clockwise degrees applied to entire sheet on export)
+      backRotation: 'auto',      // 'auto' | '0' | '180'
+      previewAngle: 'reading',   // 'reading' | 'actual'
+
+      // Geometry & marks
+      outerMarginMm: 6,
+      innerGutterMm: 4,
+      creepMm: 0,
+      markFold: true,
+      markCrop: false,
+      markBorder: false,
+      markSlug: true,
+
+      // Preview UI
+      viewMode: 'single',        // 'single' | 'grid'
+      currentSheetIdx: 0,
+      zoom: 1.0,
+      sheets: [],                // Computed imposition plan
+      renderToken: 0
+    };
+
+    // =========================================================================
+    // 3. PAGE RANGE & IMPOSITION MATH ENGINE
+    // =========================================================================
+    function parsePageRange(rangeStr, maxPages) {
+      const clean = (rangeStr || '').trim();
+      if (!clean) {
+        return Array.from({ length: maxPages }, (_, i) => i + 1);
+      }
+      const result = [];
+      const parts = clean.split(',');
+      for (const part of parts) {
+        const trimmed = part.trim();
+        if (!trimmed) continue;
+        if (trimmed.includes('-')) {
+          const [startRaw, endRaw] = trimmed.split('-').map(s => parseInt(s.trim(), 10));
+          if (!isNaN(startRaw) && !isNaN(endRaw)) {
+            const step = startRaw <= endRaw ? 1 : -1;
+            for (let p = startRaw; step > 0 ? p <= endRaw : p >= endRaw; p += step) {
+              if (p >= 1 && p <= maxPages) result.push(p);
+            }
+          }
+        } else {
+          const num = parseInt(trimmed, 10);
+          if (!isNaN(num) && num >= 1 && num <= maxPages) {
+            result.push(num);
+          }
+        }
+      }
+      return result.length > 0 ? result : Array.from({ length: maxPages }, (_, i) => i + 1);
+    }
+
+    function padPages(pages, multiple, padPosition) {
+      const list = [...pages];
+      const rem = list.length % multiple;
+      const needed = rem === 0 ? 0 : multiple - rem;
+      if (needed === 0) return list;
+
+      const blanks = Array(needed).fill(null);
+      if (padPosition === 'inside-back' && list.length >= 2) {
+        const backCover = list.pop();
+        return [...list, ...blanks, backCover];
+      }
+      return [...list, ...blanks];
+    }
+
+    function buildSaddleBlock(blockPages, direction) {
+      const n = blockPages.length;
+      const numSheets = n / 4;
+      const sheets = [];
+
+      for (let s = 0; s < numSheets; s++) {
+        const outerLeft = blockPages[n - 1 - 2 * s];
+        const outerRight = blockPages[2 * s];
+        const innerLeft = blockPages[2 * s + 1];
+        const innerRight = blockPages[n - 2 - 2 * s];
+
+        const creepRatio = numSheets > 1 ? s / (numSheets - 1) : 0;
+
+        if (direction === 'ltr') {
+          sheets.push({
+            sheetNumber: s + 1,
+            creepRatio,
+            front: [outerLeft, outerRight],
+            back: [innerLeft, innerRight]
+          });
+        } else {
+          sheets.push({
+            sheetNumber: s + 1,
+            creepRatio,
+            front: [outerRight, outerLeft],
+            back: [innerRight, innerLeft]
+          });
+        }
+      }
+      return sheets;
+    }
+
+    function getOutputSheetDimensions() {
+      let shortSide, longSide;
+      if (state.paperSize === 'auto') {
+        let [srcW, srcH] = state.firstPageSize;
+        if (state.sourceRotation === 90 || state.sourceRotation === 270) {
+          [srcW, srcH] = [srcH, srcW];
+        }
+        if (state.orientation === 'landscape') {
+          shortSide = srcH;
+          longSide = srcW * 2;
+        } else {
+          shortSide = srcW;
+          longSide = srcH * 2;
+        }
+      } else {
+        [shortSide, longSide] = PAPER_SIZES_PORTRAIT[state.paperSize] || PAPER_SIZES_PORTRAIT.a4;
+      }
+
+      return state.orientation === 'landscape'
+        ? { width: longSide, height: shortSide }
+        : { width: shortSide, height: longSide };
+    }
+
+    function getExportedPageDimensions() {
+      const { width, height } = getOutputSheetDimensions();
+      return (state.sheetRotation === 90 || state.sheetRotation === 270)
+        ? { width: height, height: width }
+        : { width, height };
+    }
+
+    function shouldRotateBack180() {
+      if (state.backRotation === '0') return false;
+      if (state.backRotation === '180') return true;
+      return state.flipEdge === 'long';
+    }
+
+    function computeImpositionSheets() {
+      if (!state.totalSourcePages) {
+        state.sheets = [];
+        return;
+      }
+
+      const selectedPages = parsePageRange(state.pageRange, state.totalSourcePages);
+      let padded = [];
+      let sheets = [];
+
+      if (state.mode === 'saddle') {
+        padded = padPages(selectedPages, 4, state.blankPadPosition);
+        sheets = buildSaddleBlock(padded, state.direction);
+      } else if (state.mode === 'signature') {
+        const sigSize = Math.max(4, parseInt(state.signatureSize, 10) || 16);
+        padded = padPages(selectedPages, 4, state.blankPadPosition);
+        let sheetCounter = 1;
+        for (let i = 0; i < padded.length; i += sigSize) {
+          const chunk = padPages(padded.slice(i, i + sigSize), 4, 'end');
+          const sigSheets = buildSaddleBlock(chunk, state.direction);
+          sigSheets.forEach((sh, idx) => {
+            sh.sheetNumber = sheetCounter++;
+            sh.signatureIndex = Math.floor(i / sigSize) + 1;
+            sh.signatureSheet = idx + 1;
+            sheets.push(sh);
+          });
+        }
+      } else if (state.mode === 'cutstack') {
+        padded = padPages(selectedPages, 4, state.blankPadPosition);
+        const half = padded.length / 2;
+        const numSheets = half / 2;
+        for (let s = 0; s < numSheets; s++) {
+          const aFront = padded[2 * s];
+          const aBack = padded[2 * s + 1];
+          const bFront = padded[half + 2 * s];
+          const bBack = padded[half + 2 * s + 1];
+
+          const front = state.direction === 'ltr' ? [aFront, bFront] : [bFront, aFront];
+          const back = state.direction === 'ltr' ? [aBack, bBack] : [bBack, aBack];
+          sheets.push({
+            sheetNumber: s + 1,
+            creepRatio: 0,
+            front,
+            back
+          });
+        }
+      } else if (state.mode === 'repeat') {
+        padded = padPages(selectedPages, 2, 'end');
+        const numSheets = padded.length / 2;
+        for (let s = 0; s < numSheets; s++) {
+          const pFront = padded[2 * s];
+          const pBack = padded[2 * s + 1];
+          sheets.push({
+            sheetNumber: s + 1,
+            creepRatio: 0,
+            front: [pFront, pFront],
+            back: [pBack, pBack]
+          });
+        }
+      }
+
+      state.sheets = sheets;
+      if (state.currentSheetIdx >= sheets.length) {
+        state.currentSheetIdx = Math.max(0, sheets.length - 1);
+      }
+
+      // Update Summary Card
+      const exp = getExportedPageDimensions();
+      const expMmW = Math.round(exp.width / MM_TO_PT);
+      const expMmH = Math.round(exp.height / MM_TO_PT);
+
+      document.getElementById('statSourcePages').textContent = `${selectedPages.length} pgs`;
+      document.getElementById('statPaddedPages').textContent = `${padded.length} pgs`;
+      document.getElementById('statSheetCount').textContent = `${sheets.length} sheets`;
+      document.getElementById('statExportDims').textContent = `${expMmW} × ${expMmH} mm (${state.sheetRotation}°)`;
+      document.getElementById('statBadge').textContent = `Sheet ${state.sheetRotation}°`;
+    }
+
+    function computeSlotRects(sheetW, sheetH, creepRatio) {
+      const outer = Math.max(0, state.outerMarginMm) * MM_TO_PT;
+      const halfGutter = (Math.max(0, state.innerGutterMm) * MM_TO_PT) / 2;
+      const creepShift = (Math.max(0, state.creepMm) * MM_TO_PT) * creepRatio;
+
+      if (state.orientation === 'landscape') {
+        const midX = sheetW / 2;
+        const slot0 = {
+          x: outer + creepShift,
+          y: outer,
+          w: Math.max(10, midX - halfGutter - outer - creepShift),
+          h: Math.max(10, sheetH - outer * 2)
+        };
+        const slot1 = {
+          x: midX + halfGutter,
+          y: outer,
+          w: Math.max(10, sheetW - outer - (midX + halfGutter) - creepShift),
+          h: Math.max(10, sheetH - outer * 2)
+        };
+        return [slot0, slot1];
+      } else {
+        const midY = sheetH / 2;
+        const slot0 = {
+          x: outer,
+          y: outer + creepShift,
+          w: Math.max(10, sheetW - outer * 2),
+          h: Math.max(10, midY - halfGutter - outer - creepShift)
+        };
+        const slot1 = {
+          x: outer,
+          y: midY + halfGutter,
+          w: Math.max(10, sheetW - outer * 2),
+          h: Math.max(10, sheetH - outer - (midY + halfGutter) - creepShift)
+        };
+        return [slot0, slot1];
+      }
+    }
+
+    function fitContentInSlot(srcW, srcH, slot) {
+      if (state.fitMode === 'actual') {
+        const drawW = srcW;
+        const drawH = srcH;
+        return {
+          x: slot.x + (slot.w - drawW) / 2,
+          y: slot.y + (slot.h - drawH) / 2,
+          w: drawW,
+          h: drawH
+        };
+      }
+      const scaleX = slot.w / srcW;
+      const scaleY = slot.h / srcH;
+      const scale = state.fitMode === 'fill' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+      const drawW = srcW * scale;
+      const drawH = srcH * scale;
+      return {
+        x: slot.x + (slot.w - drawW) / 2,
+        y: slot.y + (slot.h - drawH) / 2,
+        w: drawW,
+        h: drawH
+      };
+    }
+
+    // =========================================================================
+    // 4. LIVE CANVAS PREVIEW RENDERER (PDF.JS)
+    // =========================================================================
+    const pageBitmapCache = new Map();
+
+    async function getRenderedPageCanvas(pageNum, targetScale = 1.4) {
+      if (!pageNum || !state.pdfjsDoc) return null;
+      const cacheKey = `${pageNum}@${targetScale.toFixed(2)}`;
+      if (pageBitmapCache.has(cacheKey)) {
+        return pageBitmapCache.get(cacheKey);
+      }
+
+      const page = await state.pdfjsDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: targetScale });
+      const offscreen = document.createElement('canvas');
+      offscreen.width = Math.ceil(viewport.width);
+      offscreen.height = Math.ceil(viewport.height);
+      const ctx = offscreen.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, offscreen.width, offscreen.height);
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      pageBitmapCache.set(cacheKey, offscreen);
+      return offscreen;
+    }
+
+    async function drawSheetSideToCanvas(canvas, sheet, sideName, displayScale) {
+      const { width: sheetW, height: sheetH } = getOutputSheetDimensions();
+      const applySheetRot = state.previewAngle === 'actual' ? state.sheetRotation : 0;
+      const isSwapped = applySheetRot === 90 || applySheetRot === 270;
+
+      const finalW = isSwapped ? sheetH : sheetW;
+      const finalH = isSwapped ? sheetW : sheetH;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.style.width = `${Math.round(finalW * displayScale)}px`;
+      canvas.style.height = `${Math.round(finalH * displayScale)}px`;
+      canvas.width = Math.round(finalW * displayScale * dpr);
+      canvas.height = Math.round(finalH * displayScale * dpr);
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(displayScale * dpr, displayScale * dpr);
+
+      // Apply whole-sheet preview rotation if "As Exported" is selected
+      if (applySheetRot === 90) {
+        ctx.translate(sheetH, 0);
+        ctx.rotate(Math.PI / 2);
+      } else if (applySheetRot === 180) {
+        ctx.translate(sheetW, sheetH);
+        ctx.rotate(Math.PI);
+      } else if (applySheetRot === 270) {
+        ctx.translate(0, sheetW);
+        ctx.rotate(-Math.PI / 2);
+      }
+
+      // Crisp white paper background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, sheetW, sheetH);
+
+      const slots = computeSlotRects(sheetW, sheetH, sheet.creepRatio || 0);
+      const rotate180 = sideName === 'back' && shouldRotateBack180();
+      const pair = rotate180 ? [...sheet[sideName]].reverse() : sheet[sideName];
+
+      for (let i = 0; i < 2; i++) {
+        const pageNum = pair[i];
+        const slot = slots[i];
+
+        if (state.markBorder) {
+          ctx.save();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 0.75;
+          ctx.setLineDash([3, 3]);
+          ctx.strokeRect(slot.x, slot.y, slot.w, slot.h);
+          ctx.restore();
+        }
+
+        if (!pageNum) {
+          ctx.save();
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '500 10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('BLANK PAGE', slot.x + slot.w / 2, slot.y + slot.h / 2);
+          ctx.restore();
+          continue;
+        }
+
+        const pageBitmap = await getRenderedPageCanvas(pageNum, 1.4);
+        if (pageBitmap) {
+          const rawW = pageBitmap.width / 1.4;
+          const rawH = pageBitmap.height / 1.4;
+          const srcSwapped = state.sourceRotation === 90 || state.sourceRotation === 270;
+          const effW = srcSwapped ? rawH : rawW;
+          const effH = srcSwapped ? rawW : rawH;
+
+          const fitted = fitContentInSlot(effW, effH, slot);
+          const totalAngleDeg = (state.sourceRotation + (rotate180 ? 180 : 0)) % 360;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(slot.x, slot.y, slot.w, slot.h);
+          ctx.clip();
+
+          ctx.translate(fitted.x + fitted.w / 2, fitted.y + fitted.h / 2);
+          ctx.rotate((totalAngleDeg * Math.PI) / 180);
+
+          if (srcSwapped) {
+            ctx.drawImage(pageBitmap, -fitted.h / 2, -fitted.w / 2, fitted.h, fitted.w);
+          } else {
+            ctx.drawImage(pageBitmap, -fitted.w / 2, -fitted.h / 2, fitted.w, fitted.h);
+          }
+          ctx.restore();
+        }
+
+        // Corner page badge in preview
+        ctx.save();
+        ctx.fillStyle = 'rgba(79, 70, 229, 0.88)';
+        const badgeW = 36;
+        const badgeH = 16;
+        const bx = slot.x + 6;
+        const by = slot.y + 6;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, badgeW, badgeH, 4);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`P.${pageNum}`, bx + badgeW / 2, by + badgeH / 2 + 0.5);
+        ctx.restore();
+      }
+
+      // Fold Line
+      if (state.markFold) {
+        ctx.save();
+        ctx.strokeStyle = '#6366f1';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        if (state.orientation === 'landscape') {
+          ctx.moveTo(sheetW / 2, 0);
+          ctx.lineTo(sheetW / 2, sheetH);
+        } else {
+          ctx.moveTo(0, sheetH / 2);
+          ctx.lineTo(sheetW, sheetH / 2);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Trim / Crop Marks
+      if (state.markCrop) {
+        const m = Math.max(0, state.outerMarginMm) * MM_TO_PT;
+        const tick = 10;
+        ctx.save();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        ctx.moveTo(m, 0); ctx.lineTo(m, Math.max(4, m - 2));
+        ctx.moveTo(0, m); ctx.lineTo(Math.max(4, m - 2), m);
+        ctx.moveTo(sheetW - m, 0); ctx.lineTo(sheetW - m, Math.max(4, m - 2));
+        ctx.moveTo(sheetW, m); ctx.lineTo(sheetW - Math.max(4, m - 2), m);
+        ctx.moveTo(m, sheetH); ctx.lineTo(m, sheetH - Math.max(4, m - 2));
+        ctx.moveTo(0, sheetH - m); ctx.lineTo(Math.max(4, m - 2), sheetH - m);
+        ctx.moveTo(sheetW - m, sheetH); ctx.lineTo(sheetW - m, sheetH - Math.max(4, m - 2));
+        ctx.moveTo(sheetW, sheetH - m); ctx.lineTo(sheetW - Math.max(4, m - 2), sheetH - m);
+
+        if (state.orientation === 'landscape') {
+          ctx.moveTo(sheetW / 2, 0); ctx.lineTo(sheetW / 2, tick);
+          ctx.moveTo(sheetW / 2, sheetH - tick); ctx.lineTo(sheetW / 2, sheetH);
+        } else {
+          ctx.moveTo(0, sheetH / 2); ctx.lineTo(tick, sheetH / 2);
+          ctx.moveTo(sheetW - tick, sheetH / 2); ctx.lineTo(sheetW, sheetH / 2);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Collation Slug
+      if (state.markSlug) {
+        ctx.save();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 7.5px "JetBrains Mono", monospace';
+        const sigLabel = sheet.signatureIndex ? ` • Sig ${sheet.signatureIndex}` : '';
+        const slugText = `PikuPress • Sheet ${sheet.sheetNumber}/${state.sheets.length}${sigLabel} • ${sideName.toUpperCase()} [${pair[0] || 'Blank'} | ${pair[1] || 'Blank'}]`;
+        ctx.fillText(slugText, 10, sheetH - 5);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    async function renderPreview() {
+      const token = ++state.renderToken;
+      const emptyEl = document.getElementById('emptyState');
+      const workspaceEl = document.getElementById('canvasWorkspace');
+      const stageEl = document.getElementById('previewStage');
+
+      if (!state.pdfjsDoc || state.sheets.length === 0) {
+        emptyEl.classList.remove('hidden');
+        workspaceEl.classList.add('hidden');
+        stageEl.classList.add('justify-center');
+        document.getElementById('sheetIndicator').textContent = 'Sheet 0 / 0';
+        document.getElementById('prevSheetBtn').disabled = true;
+        document.getElementById('nextSheetBtn').disabled = true;
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      workspaceEl.classList.remove('hidden');
+      stageEl.classList.remove('justify-center');
+
+      const totalSheets = state.sheets.length;
+      document.getElementById('sheetIndicator').textContent = `Sheet ${state.currentSheetIdx + 1} / ${totalSheets}`;
+      document.getElementById('prevSheetBtn').disabled = state.viewMode === 'grid' || state.currentSheetIdx <= 0;
+      document.getElementById('nextSheetBtn').disabled = state.viewMode === 'grid' || state.currentSheetIdx >= totalSheets - 1;
+
+      const sheetsToRender = state.viewMode === 'single'
+        ? [state.sheets[state.currentSheetIdx]]
+        : state.sheets;
+
+      const { width: sheetW, height: sheetH } = getOutputSheetDimensions();
+      const applySheetRot = state.previewAngle === 'actual' ? state.sheetRotation : 0;
+      const displayW = (applySheetRot === 90 || applySheetRot === 270) ? sheetH : sheetW;
+      const displayH = (applySheetRot === 90 || applySheetRot === 270) ? sheetW : sheetH;
+
+      const stageWidth = Math.max(320, stageEl.clientWidth - 64);
+      const maxSingleWidth = displayW >= displayH
+        ? Math.min(stageWidth, 720)
+        : Math.min(stageWidth, 460);
+
+      const baseScale = state.viewMode === 'single'
+        ? (maxSingleWidth / displayW) * state.zoom
+        : (Math.min(stageWidth / 2 - 24, 420) / displayW) * state.zoom;
+
+      workspaceEl.innerHTML = '';
+
+      for (const sheet of sheetsToRender) {
+        if (token !== state.renderToken) return;
+
+        const sheetGroup = document.createElement('div');
+        sheetGroup.className = 'w-full max-w-5xl flex flex-col items-center gap-3';
+
+        const headerLabel = document.createElement('div');
+        headerLabel.className = 'flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-main';
+        const sigText = sheet.signatureIndex ? ` — Signature ${sheet.signatureIndex} (Sheet ${sheet.signatureSheet})` : '';
+        const rotBadges = [];
+        if (state.sourceRotation !== 0) rotBadges.push(`Pages ${state.sourceRotation}°`);
+        if (state.sheetRotation !== 0) rotBadges.push(`Sheet ${state.sheetRotation}°`);
+        const badgeHtml = rotBadges.length
+          ? `<span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono-code text-[10px]">Export: ${rotBadges.join(' • ')}</span>`
+          : '';
+
+        headerLabel.innerHTML = `
+          <span class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-mono-code text-[11px]">Sheet ${sheet.sheetNumber} of ${totalSheets}</span>
+          <span class="text-sub">${sigText}</span>
+          ${badgeHtml}
+        `;
+        sheetGroup.appendChild(headerLabel);
+
+        const sidesRow = document.createElement('div');
+        sidesRow.className = state.viewMode === 'grid'
+          ? 'grid grid-cols-1 md:grid-cols-2 gap-6 justify-items-center'
+          : 'flex flex-col xl:flex-row items-center justify-center gap-6';
+
+        for (const sideName of ['front', 'back']) {
+          const card = document.createElement('div');
+          card.className = 'flex flex-col items-center gap-2';
+
+          const pair = (sideName === 'back' && shouldRotateBack180())
+            ? [...sheet[sideName]].reverse()
+            : sheet[sideName];
+
+          const sideHeader = document.createElement('div');
+          sideHeader.className = 'flex items-center justify-between w-full px-1 text-[11px] font-mono-code text-sub';
+          const posLabels = state.orientation === 'landscape' ? ['Left', 'Right'] : ['Top', 'Bottom'];
+          sideHeader.innerHTML = `
+            <span class="font-bold uppercase tracking-wider ${sideName === 'front' ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-600 dark:text-emerald-400'}">
+              ${sideName} Side
+            </span>
+            <span>${posLabels[0]}: <strong>${pair[0] || 'Blank'}</strong> | ${posLabels[1]}: <strong>${pair[1] || 'Blank'}</strong></span>
+          `;
+
+          const canvas = document.createElement('canvas');
+          canvas.className = 'paper-sheet';
+          card.appendChild(sideHeader);
+          card.appendChild(canvas);
+          sidesRow.appendChild(card);
+
+          await drawSheetSideToCanvas(canvas, sheet, sideName, baseScale);
+        }
+
+        sheetGroup.appendChild(sidesRow);
+        workspaceEl.appendChild(sheetGroup);
+      }
+    }
+
+    // =========================================================================
+    // 5. VECTOR PDF EXPORT ENGINE (PDF-LIB)
+    // =========================================================================
+    function drawRotatedEmbeddedPage(outPage, embedded, slotPdf, totalAngleDeg, degreesFn) {
+      const srcSwapped = totalAngleDeg === 90 || totalAngleDeg === 270;
+      const effW = srcSwapped ? embedded.height : embedded.width;
+      const effH = srcSwapped ? embedded.width : embedded.height;
+      const fitted = fitContentInSlot(effW, effH, slotPdf);
+
+      // Center of the target slot rect in PDF bottom-left coordinates
+      const cx = fitted.x + fitted.w / 2;
+      const cy = fitted.y + fitted.h / 2;
+
+      if (totalAngleDeg === 0) {
+        outPage.drawPage(embedded, {
+          x: fitted.x,
+          y: fitted.y,
+          width: fitted.w,
+          height: fitted.h
+        });
+      } else if (totalAngleDeg === 90) {
+        // 90° clockwise in PDF coordinates = -90° (or 270° CCW)
+        // Visual width = fitted.w (comes from embedded.height), visual height = fitted.h (comes from embedded.width)
+        outPage.drawPage(embedded, {
+          x: cx - fitted.w / 2,
+          y: cy + fitted.h / 2,
+          width: fitted.h,
+          height: fitted.w,
+          rotate: degreesFn(-90)
+        });
+      } else if (totalAngleDeg === 180) {
+        outPage.drawPage(embedded, {
+          x: cx + fitted.w / 2,
+          y: cy + fitted.h / 2,
+          width: fitted.w,
+          height: fitted.h,
+          rotate: degreesFn(180)
+        });
+      } else if (totalAngleDeg === 270) {
+        // 270° clockwise = 90° CCW
+        outPage.drawPage(embedded, {
+          x: cx + fitted.w / 2,
+          y: cy - fitted.h / 2,
+          width: fitted.h,
+          height: fitted.w,
+          rotate: degreesFn(90)
+        });
+      }
+    }
+
+    async function generateBookletPdfBytes() {
+      const { PDFDocument, rgb, StandardFonts, degrees } = PDFLib;
+      const srcDoc = await PDFDocument.load(state.sourceBytes);
+      const outDoc = await PDFDocument.create();
+      const font = await outDoc.embedFont(StandardFonts.Helvetica);
+
+      const srcPages = srcDoc.getPages();
+      const { width: sheetW, height: sheetH } = getOutputSheetDimensions();
+      const rotate180 = shouldRotateBack180();
+
+      // Pre-embed all referenced source pages once
+      const embeddedMap = new Map();
+      const neededIndices = new Set();
+      state.sheets.forEach(s => {
+        [...s.front, ...s.back].forEach(p => {
+          if (p) neededIndices.add(p - 1);
+        });
+      });
+
+      for (const idx of neededIndices) {
+        const srcPage = srcPages[idx];
+        const { x, y, width, height } = srcPage.getMediaBox();
+        const embedded = await outDoc.embedPage(srcPage, {
+          left: x,
+          bottom: y,
+          right: x + width,
+          top: y + height
+        });
+        embeddedMap.set(idx + 1, embedded);
+      }
+
+      for (const sheet of state.sheets) {
+        const slotsTopDown = computeSlotRects(sheetW, sheetH, sheet.creepRatio || 0);
+
+        for (const sideName of ['front', 'back']) {
+          const outPage = outDoc.addPage([sheetW, sheetH]);
+          const isFlippedSide = sideName === 'back' && rotate180;
+          const pair = isFlippedSide ? [...sheet[sideName]].reverse() : sheet[sideName];
+
+          for (let i = 0; i < 2; i++) {
+            const pageNum = pair[i];
+            const slotTopDown = slotsTopDown[i];
+            const slotPdf = {
+              x: slotTopDown.x,
+              y: sheetH - slotTopDown.y - slotTopDown.h,
+              w: slotTopDown.w,
+              h: slotTopDown.h
+            };
+
+            if (state.markBorder) {
+              outPage.drawRectangle({
+                x: slotPdf.x,
+                y: slotPdf.y,
+                width: slotPdf.w,
+                height: slotPdf.h,
+                borderColor: rgb(0.78, 0.82, 0.87),
+                borderWidth: 0.5
+              });
+            }
+
+            if (!pageNum) continue;
+            const embedded = embeddedMap.get(pageNum);
+            if (!embedded) continue;
+
+            const totalAngleDeg = (state.sourceRotation + (isFlippedSide ? 180 : 0)) % 360;
+            drawRotatedEmbeddedPage(outPage, embedded, slotPdf, totalAngleDeg, degrees);
+          }
+
+          // Fold Line
+          if (state.markFold) {
+            if (state.orientation === 'landscape') {
+              outPage.drawLine({
+                start: { x: sheetW / 2, y: 0 },
+                end: { x: sheetW / 2, y: sheetH },
+                thickness: 0.6,
+                color: rgb(0.45, 0.48, 0.9),
+                dashArray: [4, 4]
+              });
+            } else {
+              outPage.drawLine({
+                start: { x: 0, y: sheetH / 2 },
+                end: { x: sheetW, y: sheetH / 2 },
+                thickness: 0.6,
+                color: rgb(0.45, 0.48, 0.9),
+                dashArray: [4, 4]
+              });
+            }
+          }
+
+          // Crop Marks
+          if (state.markCrop) {
+            const m = Math.max(0, state.outerMarginMm) * MM_TO_PT;
+            const tick = 10;
+            const c = rgb(0.1, 0.1, 0.1);
+            const lines = [
+              [{ x: m, y: sheetH }, { x: m, y: sheetH - Math.max(4, m - 2) }],
+              [{ x: 0, y: sheetH - m }, { x: Math.max(4, m - 2), y: sheetH - m }],
+              [{ x: sheetW - m, y: sheetH }, { x: sheetW - m, y: sheetH - Math.max(4, m - 2) }],
+              [{ x: sheetW, y: sheetH - m }, { x: sheetW - Math.max(4, m - 2), y: sheetH - m }],
+              [{ x: m, y: 0 }, { x: m, y: Math.max(4, m - 2) }],
+              [{ x: 0, y: m }, { x: Math.max(4, m - 2), y: m }],
+              [{ x: sheetW - m, y: 0 }, { x: sheetW - m, y: Math.max(4, m - 2) }],
+              [{ x: sheetW, y: m }, { x: sheetW - Math.max(4, m - 2), y: m }]
+            ];
+            if (state.orientation === 'landscape') {
+              lines.push(
+                [{ x: sheetW / 2, y: sheetH }, { x: sheetW / 2, y: sheetH - tick }],
+                [{ x: sheetW / 2, y: 0 }, { x: sheetW / 2, y: tick }]
+              );
+            } else {
+              lines.push(
+                [{ x: 0, y: sheetH / 2 }, { x: tick, y: sheetH / 2 }],
+                [{ x: sheetW - tick, y: sheetH / 2 }, { x: sheetW, y: sheetH / 2 }]
+              );
+            }
+            for (const [start, end] of lines) {
+              outPage.drawLine({ start, end, thickness: 0.5, color: c });
+            }
+          }
+
+          // Collation Slug
+          if (state.markSlug) {
+            const sigLabel = sheet.signatureIndex ? ` • Sig ${sheet.signatureIndex}` : '';
+            const slugText = `PikuPress • Sheet ${sheet.sheetNumber}/${state.sheets.length}${sigLabel} • ${sideName.toUpperCase()} [${pair[0] || 'Blank'} | ${pair[1] || 'Blank'}]`;
+            outPage.drawText(slugText, {
+              x: 10,
+              y: 5,
+              size: 7,
+              font,
+              color: rgb(0.42, 0.46, 0.53)
+            });
+          }
+        }
+      }
+
+      // Apply Whole-Sheet Rotation (0°, 90° CW, 180°, 270° / 90° CCW) on export
+      if (state.sheetRotation !== 0) {
+        const unrotatedBytes = await outDoc.save();
+        const unrotatedDoc = await PDFDocument.load(unrotatedBytes);
+        const finalDoc = await PDFDocument.create();
+        const pages = unrotatedDoc.getPages();
+
+        for (const p of pages) {
+          const embeddedSheet = await finalDoc.embedPage(p);
+          if (state.sheetRotation === 90) {
+            // 90° CW -> PDF -90°
+            const finalPage = finalDoc.addPage([sheetH, sheetW]);
+            finalPage.drawPage(embeddedSheet, {
+              x: 0,
+              y: sheetW,
+              width: sheetW,
+              height: sheetH,
+              rotate: degrees(-90)
+            });
+          } else if (state.sheetRotation === 180) {
+            const finalPage = finalDoc.addPage([sheetW, sheetH]);
+            finalPage.drawPage(embeddedSheet, {
+              x: sheetW,
+              y: sheetH,
+              width: sheetW,
+              height: sheetH,
+              rotate: degrees(180)
+            });
+          } else if (state.sheetRotation === 270) {
+            // 90° CCW -> PDF +90°
+            const finalPage = finalDoc.addPage([sheetH, sheetW]);
+            finalPage.drawPage(embeddedSheet, {
+              x: sheetH,
+              y: 0,
+              width: sheetW,
+              height: sheetH,
+              rotate: degrees(90)
+            });
+          }
+        }
+        return await finalDoc.save();
+      }
+
+      return await outDoc.save();
+    }
+
+    // =========================================================================
+    // 6. PDF LOADING & SAMPLE ZINE GENERATOR
+    // =========================================================================
+    async function loadPdfBuffer(arrayBuffer, fileName) {
+      pageBitmapCache.clear();
+      state.sourceBytes = arrayBuffer;
+      state.fileName = fileName;
+
+      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
+      const pdfjsDoc = await loadingTask.promise;
+      state.pdfjsDoc = pdfjsDoc;
+      state.totalSourcePages = pdfjsDoc.numPages;
+
+      const firstPage = await pdfjsDoc.getPage(1);
+      const vp = firstPage.getViewport({ scale: 1 });
+      state.firstPageSize = [vp.width, vp.height];
+      state.currentSheetIdx = 0;
+
+      // Update UI badges & buttons
+      document.getElementById('docStatusBar').classList.remove('hidden');
+      document.getElementById('headerFileName').textContent = fileName;
+      document.getElementById('headerPageCount').textContent = `${state.totalSourcePages} pages`;
+      document.getElementById('sidebarFileName').textContent = fileName;
+      document.getElementById('sidebarFileMeta').textContent = `${state.totalSourcePages} pages • ${(arrayBuffer.byteLength / 1024).toFixed(1)} KB`;
+
+      document.getElementById('downloadBtn').disabled = false;
+      document.getElementById('printBtn').disabled = false;
+
+      computeImpositionSheets();
+      await renderPreview();
+    }
+
+    async function createSampleZinePdf() {
+      const { PDFDocument, rgb, StandardFonts } = PDFLib;
+      const doc = await PDFDocument.create();
+      const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+      const fontReg = await doc.embedFont(StandardFonts.Helvetica);
+
+      const totalPages = 10;
+      const palette = [
+        rgb(0.31, 0.27, 0.90),
+        rgb(0.05, 0.58, 0.53),
+        rgb(0.85, 0.35, 0.16),
+        rgb(0.15, 0.39, 0.92),
+        rgb(0.49, 0.23, 0.93),
+        rgb(0.06, 0.46, 0.43),
+        rgb(0.75, 0.15, 0.45),
+        rgb(0.12, 0.25, 0.68),
+        rgb(0.80, 0.45, 0.05),
+        rgb(0.12, 0.16, 0.23)
+      ];
+
+      for (let i = 1; i <= totalPages; i++) {
+        const page = doc.addPage([419.53, 595.28]); // A5 Portrait (2-up = A4)
+        const accent = palette[i - 1];
+
+        page.drawRectangle({ x: 24, y: 24, width: 371.5, height: 547.2, borderColor: accent, borderWidth: 2 });
+        page.drawRectangle({ x: 24, y: 484, width: 371.5, height: 87.2, color: accent });
+
+        const title = i === 1 ? 'PIKUPRESS ZINE' : i === totalPages ? 'BACK COVER' : `CHAPTER ${i - 1}`;
+        page.drawText(title, { x: 44, y: 518, size: 22, font: fontBold, color: rgb(1, 1, 1) });
+
+        page.drawText(`Page ${i}`, {
+          x: 148,
+          y: 285,
+          size: 46,
+          font: fontBold,
+          color: accent
+        });
+
+        page.drawText(`Sample 10-page A5 document padded to 12 pages (3 A4 sheets).`, {
+          x: 48,
+          y: 235,
+          size: 10.5,
+          font: fontReg,
+          color: rgb(0.35, 0.4, 0.48)
+        });
+
+        page.drawText(`${i} / ${totalPages}`, {
+          x: 195,
+          y: 42,
+          size: 11,
+          font: fontBold,
+          color: accent
+        });
+      }
+
+      const bytes = await doc.save();
+      await loadPdfBuffer(bytes.buffer, 'pikupress-sample-zine.pdf');
+    }
+
+    // =========================================================================
+    // 7. EVENT WIRING
+    // =========================================================================
+    function updateDuplexTip() {
+      const tipEl = document.getElementById('duplexTip');
+      const hintEl = document.getElementById('sheetRotHint');
+      const isTurned90 = state.sheetRotation === 90 || state.sheetRotation === 270;
+
+      if (hintEl) {
+        if (state.sheetRotation === 0) hintEl.textContent = 'Unrotated';
+        else if (state.sheetRotation === 180) hintEl.textContent = 'Inverted 180°';
+        else hintEl.textContent = state.orientation === 'landscape' ? 'Upright A4/Letter Tray' : 'Sideways Tray';
+      }
+
+      if (!tipEl) return;
+      const effectiveFlip = isTurned90
+        ? (state.flipEdge === 'short' ? 'Flip on Long Edge' : 'Flip on Short Edge')
+        : (state.flipEdge === 'short' ? 'Flip on Short Edge' : 'Flip on Long Edge');
+
+      tipEl.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5 text-indigo-500"></i><span>Sheet ${state.sheetRotation}° • Duplex: <strong>${effectiveFlip}</strong></span>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function bindEvents() {
+      const pdfInput = document.getElementById('pdfInput');
+      const triggerFilePicker = () => pdfInput.click();
+
+      document.getElementById('heroUploadBtn').addEventListener('click', triggerFilePicker);
+      document.getElementById('changeFileBtn').addEventListener('click', triggerFilePicker);
+
+      pdfInput.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const buf = await file.arrayBuffer();
+        await loadPdfBuffer(buf, file.name);
+        pdfInput.value = '';
+      });
+
+      // Drag and drop anywhere on window
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        const file = e.dataTransfer?.files?.[0];
+        if (file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) {
+          const buf = await file.arrayBuffer();
+          await loadPdfBuffer(buf, file.name);
+        }
+      });
+
+      // Sample PDF buttons
+      document.getElementById('loadSampleBtn').addEventListener('click', createSampleZinePdf);
+      document.getElementById('heroSampleBtn').addEventListener('click', createSampleZinePdf);
+
+      // Imposition mode
+      document.getElementById('impositionMode').addEventListener('change', async (e) => {
+        state.mode = e.target.value;
+        document.getElementById('signatureRow').classList.toggle('hidden', state.mode !== 'signature');
+        computeImpositionSheets();
+        await renderPreview();
+      });
+
+      document.getElementById('signatureSize').addEventListener('change', async (e) => {
+        state.signatureSize = parseInt(e.target.value, 10);
+        computeImpositionSheets();
+        await renderPreview();
+      });
+
+      // Direction (LTR / RTL)
+      document.querySelectorAll('.dir-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          state.direction = btn.dataset.dir;
+          document.querySelectorAll('.dir-btn').forEach(b => b.classList.toggle('active', b === btn));
+          computeImpositionSheets();
+          await renderPreview();
+        });
+      });
+
+      // Duplex Flip (Short / Long)
+      document.querySelectorAll('.flip-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          state.flipEdge = btn.dataset.flip;
+          document.querySelectorAll('.flip-btn').forEach(b => b.classList.toggle('active', b === btn));
+          updateDuplexTip();
+          await renderPreview();
+        });
+      });
+
+      // Orientation (Landscape / Portrait)
+      document.querySelectorAll('.orient-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          state.orientation = btn.dataset.orient;
+          document.querySelectorAll('.orient-btn').forEach(b => b.classList.toggle('active', b === btn));
+          updateDuplexTip();
+          computeImpositionSheets();
+          await renderPreview();
+        });
+      });
+
+      // Source Page Rotation (0 / 90 / 180 / 270)
+      document.querySelectorAll('.srcrot-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          state.sourceRotation = parseInt(btn.dataset.srcrot, 10);
+          document.querySelectorAll('.srcrot-btn').forEach(b => b.classList.toggle('active', b === btn));
+          computeImpositionSheets();
+          await renderPreview();
+        });
+      });
+
+      // Output Sheet Rotation (0 / 90 / 180 / 270)
+      document.querySelectorAll('.sheetrot-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          state.sheetRotation = parseInt(btn.dataset.sheetrot, 10);
+          document.querySelectorAll('.sheetrot-btn').forEach(b => b.classList.toggle('active', b === btn));
+          updateDuplexTip();
+          computeImpositionSheets();
+          await renderPreview();
+        });
+      });
+
+      // Back-Side Rotation Override
+      document.getElementById('backRotation').addEventListener('change', async (e) => {
+        state.backRotation = e.target.value;
+        await renderPreview();
+      });
+
+      // Preview Angle (Reading vs As Exported)
+      document.querySelectorAll('.prevrot-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          state.previewAngle = btn.dataset.prevrot;
+          document.querySelectorAll('.prevrot-btn').forEach(b => b.classList.toggle('active', b === btn));
+          await renderPreview();
+        });
+      });
+
+      // Page Range
+      document.getElementById('pageRange').addEventListener('input', async (e) => {
+        state.pageRange = e.target.value;
+        computeImpositionSheets();
+        await renderPreview();
+      });
+
+      // Paper Size, Fit Mode, Blank Pad Position
+      document.getElementById('paperSize').addEventListener('change', async (e) => {
+        state.paperSize = e.target.value;
+        computeImpositionSheets();
+        await renderPreview();
+      });
+
+      document.getElementById('fitMode').addEventListener('change', async (e) => {
+        state.fitMode = e.target.value;
+        await renderPreview();
+      });
+
+      document.getElementById('blankPadPosition').addEventListener('change', async (e) => {
+        state.blankPadPosition = e.target.value;
+        computeImpositionSheets();
+        await renderPreview();
+      });
+
+      // Margins & Creep
+      ['outerMargin', 'innerGutter', 'creepMm'].forEach(id => {
+        document.getElementById(id).addEventListener('input', async () => {
+          state.outerMarginMm = parseFloat(document.getElementById('outerMargin').value) || 0;
+          state.innerGutterMm = parseFloat(document.getElementById('innerGutter').value) || 0;
+          state.creepMm = parseFloat(document.getElementById('creepMm').value) || 0;
+          await renderPreview();
+        });
+      });
+
+      // Marks checkboxes
+      const markBindings = [
+        ['markFold', 'markFold'],
+        ['markCrop', 'markCrop'],
+        ['markBorder', 'markBorder'],
+        ['markSlug', 'markSlug']
+      ];
+      markBindings.forEach(([elId, prop]) => {
+        document.getElementById(elId).addEventListener('change', async (e) => {
+          state[prop] = e.target.checked;
+          await renderPreview();
+        });
+      });
+
+      // View Mode (Single / All Sheets)
+      document.getElementById('viewSingleBtn').addEventListener('click', async () => {
+        state.viewMode = 'single';
+        document.getElementById('viewSingleBtn').classList.add('active');
+        document.getElementById('viewGridBtn').classList.remove('active');
+        await renderPreview();
+      });
+
+      document.getElementById('viewGridBtn').addEventListener('click', async () => {
+        state.viewMode = 'grid';
+        document.getElementById('viewGridBtn').classList.add('active');
+        document.getElementById('viewSingleBtn').classList.remove('active');
+        await renderPreview();
+      });
+
+      // Sheet Navigation
+      document.getElementById('prevSheetBtn').addEventListener('click', async () => {
+        if (state.currentSheetIdx > 0) {
+          state.currentSheetIdx--;
+          await renderPreview();
+        }
+      });
+
+      document.getElementById('nextSheetBtn').addEventListener('click', async () => {
+        if (state.currentSheetIdx < state.sheets.length - 1) {
+          state.currentSheetIdx++;
+          await renderPreview();
+        }
+      });
+
+      // Zoom Controls
+      document.getElementById('zoomInBtn').addEventListener('click', async () => {
+        state.zoom = Math.min(2.0, +(state.zoom + 0.15).toFixed(2));
+        document.getElementById('zoomLabel').textContent = `${Math.round(state.zoom * 100)}%`;
+        await renderPreview();
+      });
+
+      document.getElementById('zoomOutBtn').addEventListener('click', async () => {
+        state.zoom = Math.max(0.5, +(state.zoom - 0.15).toFixed(2));
+        document.getElementById('zoomLabel').textContent = `${Math.round(state.zoom * 100)}%`;
+        await renderPreview();
+      });
+
+      // Download Booklet PDF
+      document.getElementById('downloadBtn').addEventListener('click', async () => {
+        if (!state.sourceBytes) return;
+        const btn = document.getElementById('downloadBtn');
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="animate-pulse">Generating PDF...</span>`;
+        try {
+          const bytes = await generateBookletPdfBytes();
+          const blob = new Blob([bytes], { type: 'application/pdf' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const baseName = state.fileName.replace(/\.pdf$/i, '') || 'pikupress-document';
+          a.href = url;
+          a.download = `${baseName}-booklet.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+          if (window.lucide) lucide.createIcons();
+        }
+      });
+
+      // Print Directly
+      document.getElementById('printBtn').addEventListener('click', async () => {
+        if (!state.sourceBytes) return;
+        const btn = document.getElementById('printBtn');
+        btn.disabled = true;
+        try {
+          const bytes = await generateBookletPdfBytes();
+          const blob = new Blob([bytes], { type: 'application/pdf' });
+          const url = URL.createObjectURL(blob);
+          const frame = document.getElementById('printFrame');
+          frame.onload = () => {
+            frame.contentWindow?.focus();
+            frame.contentWindow?.print();
+          };
+          frame.src = url;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (state.pdfjsDoc) renderPreview();
+      });
+    }
+
+    // Boot Application
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      bindEvents();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
 </body>
 </html>
