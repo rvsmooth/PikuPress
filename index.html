@@ -5,14 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PikuPress — Client-Side PDF Booklet Imposition Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
+      color-scheme: light;
       --bg-app: #f8fafc;
       --bg-surface: #ffffff;
       --bg-surface-alt: #f1f5f9;
@@ -26,11 +30,16 @@
       --accent-hover: #4338ca;
       --accent-soft: #eef2ff;
       --accent-text: #4338ca;
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.1);
       --input-bg: #ffffff;
       --shadow-sheet: 0 20px 35px -10px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
     }
 
     html.dark {
+      color-scheme: dark;
       --bg-app: #090d16;
       --bg-surface: #111827;
       --bg-surface-alt: #1e293b;
@@ -42,8 +51,12 @@
       --text-muted: #94a3b8;
       --accent: #6366f1;
       --accent-hover: #818cf8;
-      --accent-soft: rgba(99, 102, 241, 0.16);
+      --accent-soft: rgba(99, 102, 241, 0.18);
       --accent-text: #a5b4fc;
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
       --input-bg: #0f172a;
       --shadow-sheet: 0 24px 42px -12px rgba(0, 0, 0, 0.65), 0 6px 16px -4px rgba(0, 0, 0, 0.45);
     }
@@ -79,6 +92,11 @@
     .border-line { border-color: var(--border-subtle); }
     .border-line-strong { border-color: var(--border-strong); }
 
+    .control-group.is-disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
     .studio-input, .studio-select {
       background-color: var(--input-bg);
       border: 1px solid var(--border-strong);
@@ -86,41 +104,91 @@
       border-radius: 0.5rem;
       padding: 0.45rem 0.65rem;
       font-size: 0.8125rem;
+      line-height: 1.25rem;
+      height: 2.15rem;
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .studio-input:focus, .studio-select:focus {
+    .studio-input:focus-visible, .studio-select:focus-visible {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
     }
+    .studio-input.has-warning {
+      border-color: var(--warn);
+      box-shadow: 0 0 0 3px var(--warn-soft);
+    }
 
     .seg-group {
-      display: inline-flex;
+      display: flex;
+      align-items: stretch;
       background-color: var(--bg-surface-alt);
       border: 1px solid var(--border-subtle);
-      border-radius: 0.6rem;
-      padding: 0.2rem;
+      border-radius: 0.55rem;
+      padding: 0.18rem;
+      gap: 0.15rem;
     }
+    .seg-group.seg-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .seg-group.seg-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .seg-group.seg-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
     .seg-btn {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 500;
-      padding: 0.35rem 0.6rem;
-      border-radius: 0.42rem;
+      padding: 0.36rem 0.45rem;
+      min-height: 1.8rem;
+      border-radius: 0.4rem;
       color: var(--text-secondary);
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 0.3rem;
       white-space: nowrap;
+      outline: none;
     }
     .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
     .seg-btn.active {
       background-color: var(--bg-surface);
       color: var(--accent-text);
       font-weight: 600;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Consistent toggle cards for boolean marks */
+    .mark-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.48rem 0.65rem;
+      border-radius: 0.55rem;
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+    .mark-toggle:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+    .mark-toggle:has(input:checked) {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+    .mark-toggle input[type="checkbox"] {
+      width: 0.9rem;
+      height: 0.9rem;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     /* Crisp white paper sheets regardless of Dark/Light UI theme */
@@ -132,23 +200,50 @@
       transition: transform 0.2s ease;
     }
 
+    /* Off-screen print iframe kept renderable for browsers that block printing display:none iframes */
+    .print-frame {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 1px;
+      height: 1px;
+      border: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Toast notifications */
+    .toast-item {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.28);
+      animation: toastIn 0.2s ease-out;
+    }
+    .toast-item.toast-error {
+      border-color: var(--danger);
+      background-color: var(--bg-surface);
+    }
+    .toast-item.toast-warning {
+      border-color: var(--warn);
+      background-color: var(--bg-surface);
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     /* Custom Scrollbars */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
-
-    @media print {
-      body * { visibility: hidden; }
-      #printContainer, #printContainer * { visibility: visible; }
-      #printContainer { position: fixed; left: 0; top: 0; width: 100%; }
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden lg:h-screen lg:overflow-hidden">
 
   <!-- TOP NAVIGATION BAR -->
-  <header class="surface border-b px-4 lg:px-6 h-15 py-2.5 flex items-center justify-between gap-3 shrink-0 z-20">
+  <header class="surface border-b px-4 lg:px-6 h-16 flex items-center justify-between gap-3 shrink-0 z-20">
     <div class="flex items-center gap-3 min-w-0">
       <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
         <i data-lucide="book-open" class="w-5 h-5"></i>
@@ -156,7 +251,7 @@
       <div class="min-w-0">
         <div class="flex items-center gap-2">
           <h1 class="text-base font-bold tracking-tight text-main">PikuPress</h1>
-          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
             Local &amp; Private
           </span>
         </div>
@@ -177,30 +272,29 @@
 
     <!-- Right Controls: Theme + Print + Download -->
     <div class="flex items-center gap-2.5 shrink-0">
-      <!-- 3-Way Theme Switcher -->
-      <div class="seg-group" role="group" aria-label="Theme mode">
-        <button type="button" class="seg-btn theme-btn" data-theme-val="light" title="Light Mode">
+      <div class="seg-group" role="group" aria-label="Theme mode" data-seg-group="theme">
+        <button type="button" class="seg-btn" data-val="light" title="Light Mode" aria-pressed="false">
           <i data-lucide="sun" class="w-3.5 h-3.5"></i>
           <span class="hidden xl:inline">Light</span>
         </button>
-        <button type="button" class="seg-btn theme-btn" data-theme-val="dark" title="Dark Mode">
+        <button type="button" class="seg-btn" data-val="dark" title="Dark Mode" aria-pressed="false">
           <i data-lucide="moon" class="w-3.5 h-3.5"></i>
           <span class="hidden xl:inline">Dark</span>
         </button>
-        <button type="button" class="seg-btn theme-btn active" data-theme-val="auto" title="Match System Theme">
+        <button type="button" class="seg-btn active" data-val="auto" title="Match System Theme" aria-pressed="true">
           <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
           <span class="hidden xl:inline">Auto</span>
         </button>
       </div>
 
-      <button id="printBtn" type="button" disabled class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold surface-alt border text-main hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition">
+      <button id="printBtn" type="button" disabled class="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold surface-alt border text-main hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition">
         <i data-lucide="printer" class="w-3.5 h-3.5"></i>
         <span>Print</span>
       </button>
 
-      <button id="downloadBtn" type="button" disabled class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition">
+      <button id="downloadBtn" type="button" disabled class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition">
         <i data-lucide="download" class="w-3.5 h-3.5"></i>
-        <span>Download Booklet PDF</span>
+        <span id="downloadBtnLabel">Download Booklet PDF</span>
       </button>
     </div>
   </header>
@@ -209,10 +303,10 @@
   <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
 
     <!-- LEFT SIDEBAR: IMPOSITION CONTROLS -->
-    <aside class="w-full lg:w-[385px] xl:w-[410px] surface border-b lg:border-b-0 lg:border-r flex flex-col shrink-0 lg:h-full overflow-y-auto">
+    <aside class="w-full lg:w-[392px] xl:w-[416px] surface border-b lg:border-b-0 lg:border-r flex flex-col shrink-0 lg:h-full overflow-y-auto">
       <div class="p-4 space-y-5">
 
-        <!-- 1. SOURCE PDF & QUICK ACTIONS -->
+        <!-- 1. SOURCE DOCUMENT -->
         <section class="space-y-2.5">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-bold uppercase tracking-wider text-dim flex items-center gap-1.5">
@@ -220,7 +314,7 @@
               1. Source Document
             </h2>
             <button id="loadSampleBtn" type="button" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-              Load 10-Page Sample PDF
+              Load 10-Page Sample
             </button>
           </div>
 
@@ -241,7 +335,7 @@
 
         <hr class="border-line" />
 
-        <!-- 2. BINDING & IMPOSITION MODE -->
+        <!-- 2. BINDING & IMPOSITION -->
         <section class="space-y-3">
           <h2 class="text-xs font-bold uppercase tracking-wider text-dim flex items-center gap-1.5">
             <i data-lucide="layers" class="w-3.5 h-3.5 text-indigo-500"></i>
@@ -258,7 +352,7 @@
             </select>
           </div>
 
-          <!-- Signature Size -->
+          <!-- Signature Size (Multi-Signature only) -->
           <div id="signatureRow" class="hidden space-y-1.5">
             <div class="flex items-center justify-between">
               <label for="signatureSize" class="text-xs font-medium text-sub">Pages per Signature</label>
@@ -277,19 +371,23 @@
 
           <!-- Reading Direction & Duplex Flip -->
           <div class="grid grid-cols-2 gap-2.5">
-            <div class="space-y-1.5">
-              <label class="block text-xs font-medium text-sub">Binding Edge</label>
-              <div class="seg-group w-full grid grid-cols-2">
-                <button type="button" class="seg-btn dir-btn active" data-dir="ltr">LTR (Left)</button>
-                <button type="button" class="seg-btn dir-btn" data-dir="rtl">RTL (Right)</button>
+            <div id="directionGroup" class="control-group space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-medium text-sub">Binding Edge</label>
+              </div>
+              <div class="seg-group seg-grid-2 w-full" role="group" aria-label="Binding Edge" data-seg-group="direction">
+                <button type="button" class="seg-btn active" data-val="ltr" aria-pressed="true" title="Left-to-right binding">LTR (Left)</button>
+                <button type="button" class="seg-btn" data-val="rtl" aria-pressed="false" title="Right-to-left binding (e.g. Manga/Arabic)">RTL (Right)</button>
               </div>
             </div>
 
-            <div class="space-y-1.5">
-              <label class="block text-xs font-medium text-sub">Duplex Flip</label>
-              <div class="seg-group w-full grid grid-cols-2">
-                <button type="button" class="seg-btn flip-btn active" data-flip="short" title="Flip on Short Edge (Standard Booklet)">Short Edge</button>
-                <button type="button" class="seg-btn flip-btn" data-flip="long" title="Flip on Long Edge (Rotates back 180°)">Long Edge</button>
+            <div class="control-group space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-medium text-sub">Duplex Flip</label>
+              </div>
+              <div class="seg-group seg-grid-2 w-full" role="group" aria-label="Duplex Flip" data-seg-group="flipEdge">
+                <button type="button" class="seg-btn active" data-val="short" aria-pressed="true" title="Flip on Short Edge">Short Edge</button>
+                <button type="button" class="seg-btn" data-val="long" aria-pressed="false" title="Flip on Long Edge">Long Edge</button>
               </div>
             </div>
           </div>
@@ -300,112 +398,120 @@
               <label for="pageRange" class="text-xs font-medium text-sub">Page Range (Optional)</label>
               <span class="text-[11px] text-dim">e.g. 1-8, 10, 12-16</span>
             </div>
-            <input id="pageRange" type="text" placeholder="All pages" class="studio-input w-full" />
+            <input id="pageRange" type="text" placeholder="All pages" class="studio-input w-full font-mono-code" />
+            <p id="pageRangeHint" class="hidden text-[11px] text-amber-600 dark:text-amber-400"></p>
           </div>
         </section>
 
         <hr class="border-line" />
 
-        <!-- 3. LAYOUT, PAPER & ALL ROTATION OPTIONS -->
+        <!-- 3. LAYOUT, PAPER & ROTATIONS -->
         <section class="space-y-3">
           <h2 class="text-xs font-bold uppercase tracking-wider text-dim flex items-center gap-1.5">
             <i data-lucide="rotate-cw" class="w-3.5 h-3.5 text-indigo-500"></i>
             3. Layout, Paper &amp; Rotations
           </h2>
 
+          <div class="space-y-1.5">
+            <label for="paperSize" class="block text-xs font-medium text-sub">Target Paper Size</label>
+            <select id="paperSize" class="studio-select w-full">
+              <option value="a4" selected>A4 (210 × 297 mm)</option>
+              <option value="letter">US Letter (8.5 × 11 in)</option>
+              <option value="legal">US Legal (8.5 × 14 in)</option>
+              <option value="tabloid">Tabloid / Ledger (11 × 17 in)</option>
+              <option value="a3">A3 (297 × 420 mm)</option>
+              <option value="a5">A5 (148 × 210 mm)</option>
+              <option value="auto">Auto (2× Source Page)</option>
+            </select>
+          </div>
+
           <div class="grid grid-cols-2 gap-2.5">
             <div class="space-y-1.5">
-              <label for="paperSize" class="block text-xs font-medium text-sub">Target Paper Size</label>
-              <select id="paperSize" class="studio-select w-full">
-                <option value="a4" selected>A4 (210 × 297 mm)</option>
-                <option value="letter">US Letter (8.5 × 11 in)</option>
-                <option value="legal">US Legal (8.5 × 14 in)</option>
-                <option value="tabloid">Tabloid / Ledger (11 × 17 in)</option>
-                <option value="a3">A3 (297 × 420 mm)</option>
-                <option value="a5">A5 (148 × 210 mm)</option>
-                <option value="auto">Auto (2× Source Page)</option>
-              </select>
-            </div>
-
-            <div class="space-y-1.5">
               <label class="block text-xs font-medium text-sub">Booklet Layout</label>
-              <div class="seg-group w-full grid grid-cols-2">
-                <button type="button" class="seg-btn orient-btn active" data-orient="landscape" title="Side-by-side 2-up on Landscape sheet">
+              <div class="seg-group seg-grid-2 w-full" role="group" aria-label="Booklet Layout" data-seg-group="orientation">
+                <button type="button" class="seg-btn active" data-val="landscape" aria-pressed="true" title="Side-by-side 2-up on Landscape sheet">
                   <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i>
                   <span>Landscape</span>
                 </button>
-                <button type="button" class="seg-btn orient-btn" data-orient="portrait" title="Top-and-bottom 2-up on Portrait sheet">
+                <button type="button" class="seg-btn" data-val="portrait" aria-pressed="false" title="Top-and-bottom 2-up on Portrait sheet">
                   <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i>
                   <span>Portrait</span>
                 </button>
               </div>
             </div>
-          </div>
 
-          <!-- A. Source Page Rotation (Before Imposition) -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <label class="text-xs font-medium text-sub">Source Page Rotation</label>
-              <span class="text-[11px] text-dim">Rotates individual input pages</span>
-            </div>
-            <div class="seg-group w-full grid grid-cols-4">
-              <button type="button" class="seg-btn srcrot-btn active" data-srcrot="0" title="Keep original source page angle">0°</button>
-              <button type="button" class="seg-btn srcrot-btn" data-srcrot="90" title="Rotate source pages 90° clockwise">90° CW</button>
-              <button type="button" class="seg-btn srcrot-btn" data-srcrot="180" title="Flip source pages upside down (180°)">180°</button>
-              <button type="button" class="seg-btn srcrot-btn" data-srcrot="270" title="Rotate source pages 90° counter-clockwise">90° CCW</button>
-            </div>
-          </div>
-
-          <!-- B. Output Sheet Rotation (Printer Tray Angle) -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <label class="text-xs font-medium text-sub">Output Sheet Rotation (Tray Feed)</label>
-              <span id="sheetRotHint" class="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">A4 Upright Tray</span>
-            </div>
-            <div class="seg-group w-full grid grid-cols-4">
-              <button type="button" class="seg-btn sheetrot-btn" data-sheetrot="0" title="0° — Keep wide landscape sheet unrotated">0° Wide</button>
-              <button type="button" class="seg-btn sheetrot-btn active" data-sheetrot="90" title="90° CW — Turn sheet upright for A4/Letter printer tray">90° CW</button>
-              <button type="button" class="seg-btn sheetrot-btn" data-sheetrot="180" title="180° — Invert entire sheet upside down">180°</button>
-              <button type="button" class="seg-btn sheetrot-btn" data-sheetrot="270" title="90° CCW — Turn sheet upright opposite direction for A4/Letter tray">90° CCW</button>
-            </div>
-          </div>
-
-          <!-- C. Back-Side Extra Rotation Override -->
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="space-y-1.5">
-              <label for="backRotation" class="block text-xs font-medium text-sub">Back-Side Rotation</label>
-              <select id="backRotation" class="studio-select w-full">
-                <option value="auto" selected>Auto (Match Duplex Flip)</option>
-                <option value="0">0° (Force Upright Back)</option>
-                <option value="180">180° (Force Inverted Back)</option>
-              </select>
-            </div>
-
-            <div class="space-y-1.5">
-              <label class="block text-xs font-medium text-sub">Preview Angle</label>
-              <div class="seg-group w-full grid grid-cols-2">
-                <button type="button" class="seg-btn prevrot-btn active" data-prevrot="reading" title="Show readable spread upright on screen">Reading</button>
-                <button type="button" class="seg-btn prevrot-btn" data-prevrot="actual" title="Show exact rotated PDF sheet as exported">As Exported</button>
+            <div id="blankPadGroup" class="control-group space-y-1.5">
+              <label class="block text-xs font-medium text-sub">Blank Padding</label>
+              <div class="seg-group seg-grid-2 w-full" role="group" aria-label="Blank Padding" data-seg-group="blankPadPosition">
+                <button type="button" class="seg-btn active" data-val="end" aria-pressed="true" title="Insert blank pages at the end">End</button>
+                <button type="button" class="seg-btn" data-val="inside-back" aria-pressed="false" title="Keep the last page as the back cover">Inside Back</button>
               </div>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="space-y-1.5">
-              <label for="fitMode" class="block text-xs font-medium text-sub">Page Scaling</label>
-              <select id="fitMode" class="studio-select w-full">
-                <option value="fit" selected>Fit Proportionally</option>
-                <option value="fill">Fill Slot (Crop excess)</option>
-                <option value="actual">100% Actual Size</option>
-              </select>
+          <!-- Page Scaling (consistent segmented control) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-medium text-sub">Page Scaling</label>
+              <span class="text-[11px] text-dim">How pages fit each slot</span>
             </div>
+            <div class="seg-group seg-grid-3 w-full" role="group" aria-label="Page Scaling" data-seg-group="fitMode">
+              <button type="button" class="seg-btn active" data-val="fit" aria-pressed="true" title="Fit proportionally inside slot">Fit</button>
+              <button type="button" class="seg-btn" data-val="fill" aria-pressed="false" title="Fill slot and crop excess">Fill (Crop)</button>
+              <button type="button" class="seg-btn" data-val="actual" aria-pressed="false" title="Keep 100% original scale (clipped to slot)">100% Actual</button>
+            </div>
+          </div>
 
-            <div class="space-y-1.5">
-              <label for="blankPadPosition" class="block text-xs font-medium text-sub">Blank Padding</label>
-              <select id="blankPadPosition" class="studio-select w-full">
-                <option value="end" selected>End of Booklet</option>
-                <option value="inside-back">Inside Back Cover</option>
-              </select>
+          <!-- A. Source Page Rotation -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-medium text-sub">Source Page Rotation</label>
+              <span class="text-[11px] text-dim">Rotates input pages</span>
+            </div>
+            <div class="seg-group seg-grid-4 w-full" role="group" aria-label="Source Page Rotation" data-seg-group="sourceRotation">
+              <button type="button" class="seg-btn active" data-val="0" aria-pressed="true" title="Keep original source page angle">0°</button>
+              <button type="button" class="seg-btn" data-val="90" aria-pressed="false" title="Rotate source pages 90° clockwise">90° CW</button>
+              <button type="button" class="seg-btn" data-val="180" aria-pressed="false" title="Flip source pages upside down (180°)">180°</button>
+              <button type="button" class="seg-btn" data-val="270" aria-pressed="false" title="Rotate source pages 90° counter-clockwise">90° CCW</button>
+            </div>
+          </div>
+
+          <!-- B. Output Sheet Rotation -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-medium text-sub">Output Sheet Rotation</label>
+              <span id="sheetRotHint" class="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">Upright Tray</span>
+            </div>
+            <div class="seg-group seg-grid-4 w-full" role="group" aria-label="Output Sheet Rotation" data-seg-group="sheetRotation">
+              <button type="button" class="seg-btn" data-val="0" aria-pressed="false" title="0° — Keep sheet unrotated">0°</button>
+              <button type="button" class="seg-btn active" data-val="90" aria-pressed="true" title="90° CW — Rotate entire sheet for printer tray">90° CW</button>
+              <button type="button" class="seg-btn" data-val="180" aria-pressed="false" title="180° — Invert entire sheet upside down">180°</button>
+              <button type="button" class="seg-btn" data-val="270" aria-pressed="false" title="90° CCW — Rotate sheet opposite direction">90° CCW</button>
+            </div>
+          </div>
+
+          <!-- C. Back-Side Rotation Override -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-medium text-sub">Back-Side Rotation</label>
+              <span id="backRotHint" class="text-[11px] text-dim">Follows Duplex Flip</span>
+            </div>
+            <div class="seg-group seg-grid-3 w-full" role="group" aria-label="Back-Side Rotation" data-seg-group="backRotation">
+              <button type="button" class="seg-btn active" data-val="auto" aria-pressed="true" title="Automatically match Duplex Flip setting">Auto</button>
+              <button type="button" class="seg-btn" data-val="0" aria-pressed="false" title="Force upright back side">0° Upright</button>
+              <button type="button" class="seg-btn" data-val="180" aria-pressed="false" title="Force inverted 180° back side">180° Flip</button>
+            </div>
+          </div>
+
+          <!-- D. Preview Angle -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-medium text-sub">Preview Angle</label>
+              <span class="text-[11px] text-dim">Screen view only</span>
+            </div>
+            <div class="seg-group seg-grid-2 w-full" role="group" aria-label="Preview Angle" data-seg-group="previewAngle">
+              <button type="button" class="seg-btn active" data-val="reading" aria-pressed="true" title="Show readable spread upright on screen">Reading (Upright)</button>
+              <button type="button" class="seg-btn" data-val="actual" aria-pressed="false" title="Show exact rotated PDF sheet as exported">As Exported</button>
             </div>
           </div>
         </section>
@@ -428,35 +534,35 @@
               <label for="innerGutter" class="block text-[11px] font-medium text-sub">Gutter (mm)</label>
               <input id="innerGutter" type="number" min="0" max="50" step="0.5" value="4" class="studio-input w-full font-mono-code" />
             </div>
-            <div class="space-y-1">
-              <label for="creepMm" class="block text-[11px] font-medium text-sub" title="Compensates for paper thickness pushing inner sheets outward">Creep (mm)</label>
+            <div id="creepGroup" class="control-group space-y-1">
+              <label for="creepMm" class="block text-[11px] font-medium text-sub" title="Shifts inner sheets toward the spine without shrinking them">Creep (mm)</label>
               <input id="creepMm" type="number" min="0" max="15" step="0.1" value="0" class="studio-input w-full font-mono-code" />
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <label class="flex items-center gap-2 text-xs text-sub cursor-pointer select-none">
-              <input id="markFold" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <label class="mark-toggle">
+              <input id="markFold" type="checkbox" checked />
               <span>Fold Line</span>
             </label>
-            <label class="flex items-center gap-2 text-xs text-sub cursor-pointer select-none">
-              <input id="markCrop" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <label class="mark-toggle">
+              <input id="markCrop" type="checkbox" />
               <span>Trim / Crop Marks</span>
             </label>
-            <label class="flex items-center gap-2 text-xs text-sub cursor-pointer select-none">
-              <input id="markBorder" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <label class="mark-toggle">
+              <input id="markBorder" type="checkbox" />
               <span>Page Slot Borders</span>
             </label>
-            <label class="flex items-center gap-2 text-xs text-sub cursor-pointer select-none">
-              <input id="markSlug" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <label class="mark-toggle">
+              <input id="markSlug" type="checkbox" checked />
               <span>Collation Slug</span>
             </label>
           </div>
         </section>
 
         <!-- SUMMARY STATS CARD -->
-        <section id="statsCard" class="surface-alt border rounded-xl p-3 space-y-2 text-xs">
-          <div class="flex items-center justify-between">
+        <section id="statsCard" class="surface-alt border rounded-xl p-3 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
             <span class="font-semibold text-main">Imposition Summary</span>
             <span id="statBadge" class="font-mono-code text-[11px] px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">Ready</span>
           </div>
@@ -473,6 +579,12 @@
             <span class="text-dim">Exported PDF Dimensions:</span>
             <span id="statExportDims" class="font-mono-code font-semibold text-right text-main">—</span>
           </div>
+          <div class="pt-1 border-t border-line flex justify-end">
+            <button id="resetSettingsBtn" type="button" class="inline-flex items-center gap-1 text-[11px] font-medium text-dim hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+              <span>Reset options to defaults</span>
+            </button>
+          </div>
         </section>
 
       </div>
@@ -484,25 +596,25 @@
       <!-- PREVIEW TOOLBAR -->
       <div class="surface border-b px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2">
-          <div class="seg-group">
-            <button type="button" id="viewSingleBtn" class="seg-btn active">
+          <div class="seg-group" role="group" aria-label="Preview mode" data-seg-group="viewMode">
+            <button type="button" class="seg-btn active" data-val="single" aria-pressed="true">
               <i data-lucide="file" class="w-3.5 h-3.5"></i>
               <span>Single Sheet</span>
             </button>
-            <button type="button" id="viewGridBtn" class="seg-btn">
+            <button type="button" class="seg-btn" data-val="grid" aria-pressed="false">
               <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
               <span>All Sheets</span>
             </button>
           </div>
 
           <div id="sheetNavigator" class="flex items-center gap-1 ml-1">
-            <button id="prevSheetBtn" type="button" disabled class="p-1.5 rounded-lg surface-alt border text-main hover:opacity-80 disabled:opacity-40">
+            <button id="prevSheetBtn" type="button" disabled title="Previous sheet (←)" aria-label="Previous sheet" class="p-1.5 rounded-lg surface-alt border text-main hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed">
               <i data-lucide="chevron-left" class="w-4 h-4"></i>
             </button>
-            <span id="sheetIndicator" class="px-2.5 text-xs font-mono-code font-semibold text-main">
+            <span id="sheetIndicator" class="px-2.5 text-xs font-mono-code font-semibold text-main min-w-[92px] text-center">
               Sheet 0 / 0
             </span>
-            <button id="nextSheetBtn" type="button" disabled class="p-1.5 rounded-lg surface-alt border text-main hover:opacity-80 disabled:opacity-40">
+            <button id="nextSheetBtn" type="button" disabled title="Next sheet (→)" aria-label="Next sheet" class="p-1.5 rounded-lg surface-alt border text-main hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed">
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
           </div>
@@ -510,17 +622,19 @@
 
         <!-- Zoom Controls & Duplex Tip -->
         <div class="flex items-center gap-3">
-          <span id="duplexTip" class="hidden xl:inline-flex items-center gap-1.5 text-[11px] text-sub surface-alt border px-2.5 py-1 rounded-md">
-            <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-500"></i>
-            <span>Sheet Rotated 90° CW (A4 Upright) • Duplex: <strong>Flip on Long Edge</strong></span>
-          </span>
+          <div id="duplexTip" class="hidden xl:inline-flex items-center gap-1.5 text-[11px] text-sub surface-alt border px-2.5 py-1 rounded-md">
+            <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i>
+            <span id="duplexTipText">Sheet 90° • Duplex: <strong>Flip on Long Edge</strong></span>
+          </div>
 
           <div class="flex items-center gap-1 surface-alt border rounded-lg p-0.5">
-            <button id="zoomOutBtn" type="button" class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 text-sub" title="Zoom Out">
+            <button id="zoomOutBtn" type="button" title="Zoom Out" aria-label="Zoom out" class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 text-sub">
               <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
             </button>
-            <span id="zoomLabel" class="px-1.5 text-[11px] font-mono-code font-semibold text-main">100%</span>
-            <button id="zoomInBtn" type="button" class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 text-sub" title="Zoom In">
+            <button id="zoomResetBtn" type="button" title="Click to reset zoom to 100%" class="px-1.5 text-[11px] font-mono-code font-semibold text-main hover:text-indigo-600 dark:hover:text-indigo-400">
+              100%
+            </button>
+            <button id="zoomInBtn" type="button" title="Zoom In" aria-label="Zoom in" class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 text-sub">
               <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -538,7 +652,7 @@
           <div class="space-y-1.5">
             <h2 class="text-lg font-bold text-main">Turn any PDF into a ready-to-print booklet</h2>
             <p class="text-xs text-sub leading-relaxed">
-              Drop your PDF here to paginate spreads side-by-side with full source page rotation (0°, 90°, 180°, 270°), back-side duplex inversion, and sheet tray rotation for A4/Letter printers.
+              Drop your PDF here to paginate spreads side-by-side or top-and-bottom with source page rotation (0°, 90°, 180°, 270°), duplex back-side inversion, creep shifting, and printer tray rotation.
             </p>
           </div>
           <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -563,337 +677,407 @@
     </main>
   </div>
 
-  <!-- Hidden Print Frame -->
-  <iframe id="printFrame" class="hidden"></iframe>
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Print Iframe -->
+  <iframe id="printFrame" class="print-frame" title="Print preview frame"></iframe>
 
   <script>
-    // =========================================================================
-    // 1. INITIALIZATION & THEME MANAGEMENT (LIGHT / DARK / AUTO)
-    // =========================================================================
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
+    (() => {
+      'use strict';
 
-    const THEME_STORAGE_KEY = 'pikupress-theme';
-    const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)');
+      // =========================================================================
+      // 1. CONSTANTS, DEFAULTS & STATE
+      // =========================================================================
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
 
-    function applyTheme(mode) {
-      document.documentElement.setAttribute('data-theme', mode);
-      const isDark = mode === 'dark' || (mode === 'auto' && mediaQueryDark.matches);
-      document.documentElement.classList.toggle('dark', isDark);
+      const THEME_STORAGE_KEY = 'pikupress-theme';
+      const MM_TO_PT = 72 / 25.4;
+      const PREVIEW_BITMAP_SCALE = 1.4;
+      const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)');
 
-      document.querySelectorAll('.theme-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.themeVal === mode);
-      });
-    }
+      const PAPER_SIZES_PORTRAIT = {
+        a4: [595.28, 841.89],
+        letter: [612, 792],
+        legal: [612, 1008],
+        tabloid: [792, 1224],
+        a3: [841.89, 1190.55],
+        a5: [419.53, 595.28]
+      };
 
-    function initTheme() {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
-      applyTheme(saved);
+      const DEFAULT_OPTIONS = {
+        mode: 'saddle',            // 'saddle' | 'signature' | 'cutstack' | 'repeat'
+        signatureSize: 16,
+        direction: 'ltr',          // 'ltr' | 'rtl'
+        flipEdge: 'short',         // 'short' | 'long'
+        orientation: 'landscape',  // 'landscape' | 'portrait'
+        paperSize: 'a4',
+        fitMode: 'fit',            // 'fit' | 'fill' | 'actual'
+        blankPadPosition: 'end',   // 'end' | 'inside-back'
+        pageRange: '',
+        sourceRotation: 0,         // 0 | 90 | 180 | 270
+        sheetRotation: 90,         // 0 | 90 | 180 | 270
+        backRotation: 'auto',      // 'auto' | '0' | '180'
+        previewAngle: 'reading',   // 'reading' | 'actual'
+        outerMarginMm: 6,
+        innerGutterMm: 4,
+        creepMm: 0,
+        markFold: true,
+        markCrop: false,
+        markBorder: false,
+        markSlug: true,
+        viewMode: 'single',        // 'single' | 'grid'
+        zoom: 1.0
+      };
 
-      document.querySelectorAll('.theme-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const val = btn.dataset.themeVal;
-          localStorage.setItem(THEME_STORAGE_KEY, val);
-          applyTheme(val);
+      const state = {
+        fileName: '',
+        sourceBytes: null,
+        pdfjsDoc: null,
+        totalSourcePages: 0,
+        firstPageSize: [595.28, 841.89],
+        currentSheetIdx: 0,
+        sheets: [],
+        renderToken: 0,
+        activePrintUrl: null,
+        ...DEFAULT_OPTIONS
+      };
+
+      const dom = {};
+      const pageBitmapCache = new Map();
+
+      function cacheDom() {
+        const ids = [
+          'docStatusBar', 'headerFileName', 'headerPageCount', 'changeFileBtn',
+          'printBtn', 'downloadBtn', 'downloadBtnLabel', 'loadSampleBtn',
+          'dropZoneMini', 'sidebarFileName', 'sidebarFileMeta', 'pdfInput',
+          'impositionMode', 'signatureRow', 'signatureSize', 'directionGroup',
+          'pageRange', 'pageRangeHint', 'paperSize', 'blankPadGroup',
+          'outerMargin', 'innerGutter', 'creepMm', 'creepGroup',
+          'markFold', 'markCrop', 'markBorder', 'markSlug',
+          'statBadge', 'statSourcePages', 'statPaddedPages', 'statSheetCount',
+          'statExportDims', 'resetSettingsBtn', 'prevSheetBtn', 'nextSheetBtn',
+          'sheetIndicator', 'duplexTipText', 'sheetRotHint', 'backRotHint',
+          'zoomOutBtn', 'zoomResetBtn', 'zoomInBtn', 'previewStage',
+          'emptyState', 'canvasWorkspace', 'heroUploadBtn', 'heroSampleBtn',
+          'toastContainer', 'printFrame'
+        ];
+        for (const id of ids) {
+          dom[id] = document.getElementById(id);
+        }
+      }
+
+      // =========================================================================
+      // 2. UTILITIES (DEBOUNCE, TOAST, ANGLES)
+      // =========================================================================
+      function normalizeAngle(deg) {
+        return ((Math.round(deg) % 360) + 360) % 360;
+      }
+
+      function clampNumber(value, min, max, fallback) {
+        const parsed = parseFloat(value);
+        if (!Number.isFinite(parsed)) return fallback;
+        return Math.min(max, Math.max(min, parsed));
+      }
+
+      function debounce(fn, delayMs) {
+        let timer = null;
+        return (...args) => {
+          if (timer) clearTimeout(timer);
+          timer = setTimeout(() => fn(...args), delayMs);
+        };
+      }
+
+      function showToast(message, type = 'info') {
+        if (!dom.toastContainer) return;
+        const item = document.createElement('div');
+        const accentClass = type === 'error'
+          ? 'toast-error text-red-600 dark:text-red-400'
+          : type === 'warning'
+            ? 'toast-warning text-amber-600 dark:text-amber-400'
+            : 'text-indigo-600 dark:text-indigo-400';
+
+        item.className = `toast-item pointer-events-auto rounded-xl px-3.5 py-2.5 text-xs flex items-start gap-2.5 ${type === 'error' ? 'toast-error' : type === 'warning' ? 'toast-warning' : ''}`;
+
+        const badge = document.createElement('span');
+        badge.className = `font-bold shrink-0 ${accentClass}`;
+        badge.textContent = type === 'error' ? 'Error' : type === 'warning' ? 'Notice' : 'Info';
+
+        const text = document.createElement('span');
+        text.className = 'text-main leading-snug';
+        text.textContent = message;
+
+        item.appendChild(badge);
+        item.appendChild(text);
+        dom.toastContainer.appendChild(item);
+
+        setTimeout(() => {
+          item.style.opacity = '0';
+          item.style.transition = 'opacity 0.2s ease';
+          setTimeout(() => item.remove(), 220);
+        }, type === 'error' ? 5000 : 3200);
+      }
+
+      // =========================================================================
+      // 3. THEME MANAGEMENT (LIGHT / DARK / AUTO)
+      // =========================================================================
+      function setSegGroupActive(groupName, value) {
+        const group = document.querySelector(`[data-seg-group="${groupName}"]`);
+        if (!group) return;
+        const strVal = String(value);
+        group.querySelectorAll('.seg-btn').forEach(btn => {
+          const isActive = btn.dataset.val === strVal;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-pressed', String(isActive));
         });
-      });
-
-      mediaQueryDark.addEventListener('change', () => {
-        if ((localStorage.getItem(THEME_STORAGE_KEY) || 'auto') === 'auto') {
-          applyTheme('auto');
-        }
-      });
-    }
-
-    // =========================================================================
-    // 2. APPLICATION STATE & PAPER DIMENSIONS (POINTS: 72 PT = 1 INCH)
-    // =========================================================================
-    const MM_TO_PT = 72 / 25.4;
-
-    const PAPER_SIZES_PORTRAIT = {
-      a4: [595.28, 841.89],
-      letter: [612, 792],
-      legal: [612, 1008],
-      tabloid: [792, 1224],
-      a3: [841.89, 1190.55],
-      a5: [419.53, 595.28]
-    };
-
-    const state = {
-      fileName: '',
-      sourceBytes: null,
-      pdfjsDoc: null,
-      totalSourcePages: 0,
-      firstPageSize: [595.28, 841.89],
-
-      // Imposition settings
-      mode: 'saddle',            // 'saddle' | 'signature' | 'cutstack' | 'repeat'
-      signatureSize: 16,
-      direction: 'ltr',          // 'ltr' | 'rtl'
-      flipEdge: 'short',         // 'short' | 'long'
-      orientation: 'landscape',  // 'landscape' | 'portrait'
-      paperSize: 'a4',
-      fitMode: 'fit',            // 'fit' | 'fill' | 'actual'
-      blankPadPosition: 'end',   // 'end' | 'inside-back'
-      pageRange: '',
-
-      // Complete Rotation Controls
-      sourceRotation: 0,         // 0 | 90 | 180 | 270 (clockwise degrees applied to each source page)
-      sheetRotation: 90,         // 0 | 90 | 180 | 270 (clockwise degrees applied to entire sheet on export)
-      backRotation: 'auto',      // 'auto' | '0' | '180'
-      previewAngle: 'reading',   // 'reading' | 'actual'
-
-      // Geometry & marks
-      outerMarginMm: 6,
-      innerGutterMm: 4,
-      creepMm: 0,
-      markFold: true,
-      markCrop: false,
-      markBorder: false,
-      markSlug: true,
-
-      // Preview UI
-      viewMode: 'single',        // 'single' | 'grid'
-      currentSheetIdx: 0,
-      zoom: 1.0,
-      sheets: [],                // Computed imposition plan
-      renderToken: 0
-    };
-
-    // =========================================================================
-    // 3. PAGE RANGE & IMPOSITION MATH ENGINE
-    // =========================================================================
-    function parsePageRange(rangeStr, maxPages) {
-      const clean = (rangeStr || '').trim();
-      if (!clean) {
-        return Array.from({ length: maxPages }, (_, i) => i + 1);
       }
-      const result = [];
-      const parts = clean.split(',');
-      for (const part of parts) {
-        const trimmed = part.trim();
-        if (!trimmed) continue;
-        if (trimmed.includes('-')) {
-          const [startRaw, endRaw] = trimmed.split('-').map(s => parseInt(s.trim(), 10));
-          if (!isNaN(startRaw) && !isNaN(endRaw)) {
-            const step = startRaw <= endRaw ? 1 : -1;
-            for (let p = startRaw; step > 0 ? p <= endRaw : p >= endRaw; p += step) {
-              if (p >= 1 && p <= maxPages) result.push(p);
+
+      function applyTheme(mode) {
+        const safeMode = ['light', 'dark', 'auto'].includes(mode) ? mode : 'auto';
+        document.documentElement.setAttribute('data-theme', safeMode);
+        const isDark = safeMode === 'dark' || (safeMode === 'auto' && mediaQueryDark.matches);
+        document.documentElement.classList.toggle('dark', isDark);
+        setSegGroupActive('theme', safeMode);
+      }
+
+      function initTheme() {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
+        applyTheme(saved);
+
+        mediaQueryDark.addEventListener('change', () => {
+          if ((localStorage.getItem(THEME_STORAGE_KEY) || 'auto') === 'auto') {
+            applyTheme('auto');
+          }
+        });
+      }
+
+      // =========================================================================
+      // 4. IMPOSITION MATH, GEOMETRY & MARK DEFINITIONS
+      // =========================================================================
+      function parsePageRange(rangeStr, maxPages) {
+        const clean = (rangeStr || '').trim();
+        if (!clean) {
+          return {
+            pages: Array.from({ length: maxPages }, (_, i) => i + 1),
+            warning: ''
+          };
+        }
+
+        const result = [];
+        const invalidParts = [];
+        const outOfRange = [];
+
+        for (const rawPart of clean.split(',')) {
+          const part = rawPart.trim();
+          if (!part) continue;
+
+          if (part.includes('-')) {
+            const pieces = part.split('-').map(s => s.trim());
+            const start = pieces.length === 2 && /^\d+$/.test(pieces[0]) ? parseInt(pieces[0], 10) : NaN;
+            const end = pieces.length === 2 && /^\d+$/.test(pieces[1]) ? parseInt(pieces[1], 10) : NaN;
+            if (Number.isNaN(start) || Number.isNaN(end)) {
+              invalidParts.push(part);
+              continue;
             }
+            const step = start <= end ? 1 : -1;
+            let matchedAny = false;
+            for (let p = start; step > 0 ? p <= end : p >= end; p += step) {
+              if (p >= 1 && p <= maxPages) {
+                result.push(p);
+                matchedAny = true;
+              }
+            }
+            if (!matchedAny) outOfRange.push(part);
+          } else if (/^\d+$/.test(part)) {
+            const num = parseInt(part, 10);
+            if (num >= 1 && num <= maxPages) {
+              result.push(num);
+            } else {
+              outOfRange.push(part);
+            }
+          } else {
+            invalidParts.push(part);
+          }
+        }
+
+        const warnings = [];
+        if (invalidParts.length) warnings.push(`Ignored invalid: ${invalidParts.join(', ')}`);
+        if (outOfRange.length) warnings.push(`Out of range (1–${maxPages}): ${outOfRange.join(', ')}`);
+
+        if (result.length === 0) {
+          warnings.push('No valid pages matched — showing all pages.');
+          return {
+            pages: Array.from({ length: maxPages }, (_, i) => i + 1),
+            warning: warnings.join(' ')
+          };
+        }
+
+        return { pages: result, warning: warnings.join(' ') };
+      }
+
+      function padPages(pages, multiple, padPosition) {
+        const list = [...pages];
+        const rem = list.length % multiple;
+        const needed = rem === 0 ? 0 : multiple - rem;
+        if (needed === 0) return list;
+
+        const blanks = Array(needed).fill(null);
+        if (padPosition === 'inside-back' && list.length >= 2) {
+          const backCover = list.pop();
+          return [...list, ...blanks, backCover];
+        }
+        return [...list, ...blanks];
+      }
+
+      function buildSaddleBlock(blockPages, direction) {
+        const n = blockPages.length;
+        const numSheets = n / 4;
+        const sheets = [];
+
+        for (let s = 0; s < numSheets; s++) {
+          const outerLeft = blockPages[n - 1 - 2 * s];
+          const outerRight = blockPages[2 * s];
+          const innerLeft = blockPages[2 * s + 1];
+          const innerRight = blockPages[n - 2 - 2 * s];
+          const creepRatio = numSheets > 1 ? s / (numSheets - 1) : 0;
+
+          if (direction === 'ltr') {
+            sheets.push({
+              sheetNumber: s + 1,
+              creepRatio,
+              front: [outerLeft, outerRight],
+              back: [innerLeft, innerRight]
+            });
+          } else {
+            sheets.push({
+              sheetNumber: s + 1,
+              creepRatio,
+              front: [outerRight, outerLeft],
+              back: [innerRight, innerLeft]
+            });
+          }
+        }
+        return sheets;
+      }
+
+      function getOutputSheetDimensions() {
+        let shortSide;
+        let longSide;
+
+        if (state.paperSize === 'auto') {
+          let [srcW, srcH] = state.firstPageSize;
+          if (state.sourceRotation === 90 || state.sourceRotation === 270) {
+            [srcW, srcH] = [srcH, srcW];
+          }
+          if (state.orientation === 'landscape') {
+            shortSide = srcH;
+            longSide = srcW * 2;
+          } else {
+            shortSide = srcW;
+            longSide = srcH * 2;
           }
         } else {
-          const num = parseInt(trimmed, 10);
-          if (!isNaN(num) && num >= 1 && num <= maxPages) {
-            result.push(num);
-          }
+          [shortSide, longSide] = PAPER_SIZES_PORTRAIT[state.paperSize] || PAPER_SIZES_PORTRAIT.a4;
         }
+
+        return state.orientation === 'landscape'
+          ? { width: longSide, height: shortSide }
+          : { width: shortSide, height: longSide };
       }
-      return result.length > 0 ? result : Array.from({ length: maxPages }, (_, i) => i + 1);
-    }
 
-    function padPages(pages, multiple, padPosition) {
-      const list = [...pages];
-      const rem = list.length % multiple;
-      const needed = rem === 0 ? 0 : multiple - rem;
-      if (needed === 0) return list;
-
-      const blanks = Array(needed).fill(null);
-      if (padPosition === 'inside-back' && list.length >= 2) {
-        const backCover = list.pop();
-        return [...list, ...blanks, backCover];
+      function getExportedPageDimensions() {
+        const { width, height } = getOutputSheetDimensions();
+        return (state.sheetRotation === 90 || state.sheetRotation === 270)
+          ? { width: height, height: width }
+          : { width, height };
       }
-      return [...list, ...blanks];
-    }
 
-    function buildSaddleBlock(blockPages, direction) {
-      const n = blockPages.length;
-      const numSheets = n / 4;
-      const sheets = [];
+      function shouldRotateBack180() {
+        if (state.backRotation === '0') return false;
+        if (state.backRotation === '180') return true;
+        // Auto: landscape folds along the vertical (short) edge, portrait folds along the horizontal (short) edge.
+        return state.orientation === 'landscape'
+          ? state.flipEdge === 'long'
+          : state.flipEdge === 'short';
+      }
 
-      for (let s = 0; s < numSheets; s++) {
-        const outerLeft = blockPages[n - 1 - 2 * s];
-        const outerRight = blockPages[2 * s];
-        const innerLeft = blockPages[2 * s + 1];
-        const innerRight = blockPages[n - 2 - 2 * s];
-
-        const creepRatio = numSheets > 1 ? s / (numSheets - 1) : 0;
-
-        if (direction === 'ltr') {
-          sheets.push({
-            sheetNumber: s + 1,
-            creepRatio,
-            front: [outerLeft, outerRight],
-            back: [innerLeft, innerRight]
-          });
-        } else {
-          sheets.push({
-            sheetNumber: s + 1,
-            creepRatio,
-            front: [outerRight, outerLeft],
-            back: [innerRight, innerLeft]
-          });
+      function getRecommendedPrinterFlip() {
+        const backInverted = shouldRotateBack180();
+        const isTurned90 = state.sheetRotation === 90 || state.sheetRotation === 270;
+        let flip = state.orientation === 'landscape'
+          ? (backInverted ? 'long' : 'short')
+          : (backInverted ? 'short' : 'long');
+        if (isTurned90) {
+          flip = flip === 'short' ? 'long' : 'short';
         }
+        return flip === 'short' ? 'Flip on Short Edge' : 'Flip on Long Edge';
       }
-      return sheets;
-    }
 
-    function getOutputSheetDimensions() {
-      let shortSide, longSide;
-      if (state.paperSize === 'auto') {
-        let [srcW, srcH] = state.firstPageSize;
-        if (state.sourceRotation === 90 || state.sourceRotation === 270) {
-          [srcW, srcH] = [srcH, srcW];
-        }
+      function intersectRect(a, b) {
+        const left = Math.max(a.x, b.x);
+        const top = Math.max(a.y, b.y);
+        const right = Math.min(a.x + a.w, b.x + b.w);
+        const bottom = Math.min(a.y + a.h, b.y + b.h);
+        return {
+          x: left,
+          y: top,
+          w: Math.max(0, right - left),
+          h: Math.max(0, bottom - top)
+        };
+      }
+
+      // Returns top-down slot rectangles and half-sheet-safe clip bounds.
+      // Creep shifts inner pages uniformly toward the spine without shrinking them.
+      function computeSlotRects(sheetW, sheetH, creepRatio) {
+        const outer = Math.max(0, state.outerMarginMm) * MM_TO_PT;
+        const halfGutter = (Math.max(0, state.innerGutterMm) * MM_TO_PT) / 2;
+        const creepShift = Math.max(0, state.creepMm) * MM_TO_PT * (creepRatio || 0);
+
         if (state.orientation === 'landscape') {
-          shortSide = srcH;
-          longSide = srcW * 2;
-        } else {
-          shortSide = srcW;
-          longSide = srcH * 2;
+          const midX = sheetW / 2;
+          const baseW = Math.max(10, midX - halfGutter - outer);
+          const baseH = Math.max(10, sheetH - outer * 2);
+
+          const slot0 = { x: outer + creepShift, y: outer, w: baseW, h: baseH };
+          const slot1 = { x: midX + halfGutter - creepShift, y: outer, w: baseW, h: baseH };
+
+          slot0.clip = intersectRect(slot0, { x: 0, y: 0, w: midX, h: sheetH });
+          slot1.clip = intersectRect(slot1, { x: midX, y: 0, w: midX, h: sheetH });
+          return [slot0, slot1];
         }
-      } else {
-        [shortSide, longSide] = PAPER_SIZES_PORTRAIT[state.paperSize] || PAPER_SIZES_PORTRAIT.a4;
-      }
 
-      return state.orientation === 'landscape'
-        ? { width: longSide, height: shortSide }
-        : { width: shortSide, height: longSide };
-    }
-
-    function getExportedPageDimensions() {
-      const { width, height } = getOutputSheetDimensions();
-      return (state.sheetRotation === 90 || state.sheetRotation === 270)
-        ? { width: height, height: width }
-        : { width, height };
-    }
-
-    function shouldRotateBack180() {
-      if (state.backRotation === '0') return false;
-      if (state.backRotation === '180') return true;
-      return state.flipEdge === 'long';
-    }
-
-    function computeImpositionSheets() {
-      if (!state.totalSourcePages) {
-        state.sheets = [];
-        return;
-      }
-
-      const selectedPages = parsePageRange(state.pageRange, state.totalSourcePages);
-      let padded = [];
-      let sheets = [];
-
-      if (state.mode === 'saddle') {
-        padded = padPages(selectedPages, 4, state.blankPadPosition);
-        sheets = buildSaddleBlock(padded, state.direction);
-      } else if (state.mode === 'signature') {
-        const sigSize = Math.max(4, parseInt(state.signatureSize, 10) || 16);
-        padded = padPages(selectedPages, 4, state.blankPadPosition);
-        let sheetCounter = 1;
-        for (let i = 0; i < padded.length; i += sigSize) {
-          const chunk = padPages(padded.slice(i, i + sigSize), 4, 'end');
-          const sigSheets = buildSaddleBlock(chunk, state.direction);
-          sigSheets.forEach((sh, idx) => {
-            sh.sheetNumber = sheetCounter++;
-            sh.signatureIndex = Math.floor(i / sigSize) + 1;
-            sh.signatureSheet = idx + 1;
-            sheets.push(sh);
-          });
-        }
-      } else if (state.mode === 'cutstack') {
-        padded = padPages(selectedPages, 4, state.blankPadPosition);
-        const half = padded.length / 2;
-        const numSheets = half / 2;
-        for (let s = 0; s < numSheets; s++) {
-          const aFront = padded[2 * s];
-          const aBack = padded[2 * s + 1];
-          const bFront = padded[half + 2 * s];
-          const bBack = padded[half + 2 * s + 1];
-
-          const front = state.direction === 'ltr' ? [aFront, bFront] : [bFront, aFront];
-          const back = state.direction === 'ltr' ? [aBack, bBack] : [bBack, aBack];
-          sheets.push({
-            sheetNumber: s + 1,
-            creepRatio: 0,
-            front,
-            back
-          });
-        }
-      } else if (state.mode === 'repeat') {
-        padded = padPages(selectedPages, 2, 'end');
-        const numSheets = padded.length / 2;
-        for (let s = 0; s < numSheets; s++) {
-          const pFront = padded[2 * s];
-          const pBack = padded[2 * s + 1];
-          sheets.push({
-            sheetNumber: s + 1,
-            creepRatio: 0,
-            front: [pFront, pFront],
-            back: [pBack, pBack]
-          });
-        }
-      }
-
-      state.sheets = sheets;
-      if (state.currentSheetIdx >= sheets.length) {
-        state.currentSheetIdx = Math.max(0, sheets.length - 1);
-      }
-
-      // Update Summary Card
-      const exp = getExportedPageDimensions();
-      const expMmW = Math.round(exp.width / MM_TO_PT);
-      const expMmH = Math.round(exp.height / MM_TO_PT);
-
-      document.getElementById('statSourcePages').textContent = `${selectedPages.length} pgs`;
-      document.getElementById('statPaddedPages').textContent = `${padded.length} pgs`;
-      document.getElementById('statSheetCount').textContent = `${sheets.length} sheets`;
-      document.getElementById('statExportDims').textContent = `${expMmW} × ${expMmH} mm (${state.sheetRotation}°)`;
-      document.getElementById('statBadge').textContent = `Sheet ${state.sheetRotation}°`;
-    }
-
-    function computeSlotRects(sheetW, sheetH, creepRatio) {
-      const outer = Math.max(0, state.outerMarginMm) * MM_TO_PT;
-      const halfGutter = (Math.max(0, state.innerGutterMm) * MM_TO_PT) / 2;
-      const creepShift = (Math.max(0, state.creepMm) * MM_TO_PT) * creepRatio;
-
-      if (state.orientation === 'landscape') {
-        const midX = sheetW / 2;
-        const slot0 = {
-          x: outer + creepShift,
-          y: outer,
-          w: Math.max(10, midX - halfGutter - outer - creepShift),
-          h: Math.max(10, sheetH - outer * 2)
-        };
-        const slot1 = {
-          x: midX + halfGutter,
-          y: outer,
-          w: Math.max(10, sheetW - outer - (midX + halfGutter) - creepShift),
-          h: Math.max(10, sheetH - outer * 2)
-        };
-        return [slot0, slot1];
-      } else {
         const midY = sheetH / 2;
-        const slot0 = {
-          x: outer,
-          y: outer + creepShift,
-          w: Math.max(10, sheetW - outer * 2),
-          h: Math.max(10, midY - halfGutter - outer - creepShift)
-        };
-        const slot1 = {
-          x: outer,
-          y: midY + halfGutter,
-          w: Math.max(10, sheetW - outer * 2),
-          h: Math.max(10, sheetH - outer - (midY + halfGutter) - creepShift)
-        };
+        const baseW = Math.max(10, sheetW - outer * 2);
+        const baseH = Math.max(10, midY - halfGutter - outer);
+
+        const slot0 = { x: outer, y: outer + creepShift, w: baseW, h: baseH };
+        const slot1 = { x: outer, y: midY + halfGutter - creepShift, w: baseW, h: baseH };
+
+        slot0.clip = intersectRect(slot0, { x: 0, y: 0, w: sheetW, h: midY });
+        slot1.clip = intersectRect(slot1, { x: 0, y: midY, w: sheetW, h: midY });
         return [slot0, slot1];
       }
-    }
 
-    function fitContentInSlot(srcW, srcH, slot) {
-      if (state.fitMode === 'actual') {
-        const drawW = srcW;
-        const drawH = srcH;
+      function fitContentInSlot(srcW, srcH, slot) {
+        if (state.fitMode === 'actual') {
+          return {
+            x: slot.x + (slot.w - srcW) / 2,
+            y: slot.y + (slot.h - srcH) / 2,
+            w: srcW,
+            h: srcH
+          };
+        }
+        const scaleX = slot.w / srcW;
+        const scaleY = slot.h / srcH;
+        const scale = state.fitMode === 'fill'
+          ? Math.max(scaleX, scaleY)
+          : Math.min(scaleX, scaleY);
+        const drawW = srcW * scale;
+        const drawH = srcH * scale;
         return {
           x: slot.x + (slot.w - drawW) / 2,
           y: slot.y + (slot.h - drawH) / 2,
@@ -901,924 +1085,1184 @@
           h: drawH
         };
       }
-      const scaleX = slot.w / srcW;
-      const scaleY = slot.h / srcH;
-      const scale = state.fitMode === 'fill' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
-      const drawW = srcW * scale;
-      const drawH = srcH * scale;
-      return {
-        x: slot.x + (slot.w - drawW) / 2,
-        y: slot.y + (slot.h - drawH) / 2,
-        w: drawW,
-        h: drawH
-      };
-    }
 
-    // =========================================================================
-    // 4. LIVE CANVAS PREVIEW RENDERER (PDF.JS)
-    // =========================================================================
-    const pageBitmapCache = new Map();
-
-    async function getRenderedPageCanvas(pageNum, targetScale = 1.4) {
-      if (!pageNum || !state.pdfjsDoc) return null;
-      const cacheKey = `${pageNum}@${targetScale.toFixed(2)}`;
-      if (pageBitmapCache.has(cacheKey)) {
-        return pageBitmapCache.get(cacheKey);
-      }
-
-      const page = await state.pdfjsDoc.getPage(pageNum);
-      const viewport = page.getViewport({ scale: targetScale });
-      const offscreen = document.createElement('canvas');
-      offscreen.width = Math.ceil(viewport.width);
-      offscreen.height = Math.ceil(viewport.height);
-      const ctx = offscreen.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, offscreen.width, offscreen.height);
-
-      await page.render({ canvasContext: ctx, viewport }).promise;
-      pageBitmapCache.set(cacheKey, offscreen);
-      return offscreen;
-    }
-
-    async function drawSheetSideToCanvas(canvas, sheet, sideName, displayScale) {
-      const { width: sheetW, height: sheetH } = getOutputSheetDimensions();
-      const applySheetRot = state.previewAngle === 'actual' ? state.sheetRotation : 0;
-      const isSwapped = applySheetRot === 90 || applySheetRot === 270;
-
-      const finalW = isSwapped ? sheetH : sheetW;
-      const finalH = isSwapped ? sheetW : sheetH;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-      canvas.style.width = `${Math.round(finalW * displayScale)}px`;
-      canvas.style.height = `${Math.round(finalH * displayScale)}px`;
-      canvas.width = Math.round(finalW * displayScale * dpr);
-      canvas.height = Math.round(finalH * displayScale * dpr);
-
-      const ctx = canvas.getContext('2d');
-      ctx.save();
-      ctx.scale(displayScale * dpr, displayScale * dpr);
-
-      // Apply whole-sheet preview rotation if "As Exported" is selected
-      if (applySheetRot === 90) {
-        ctx.translate(sheetH, 0);
-        ctx.rotate(Math.PI / 2);
-      } else if (applySheetRot === 180) {
-        ctx.translate(sheetW, sheetH);
-        ctx.rotate(Math.PI);
-      } else if (applySheetRot === 270) {
-        ctx.translate(0, sheetW);
-        ctx.rotate(-Math.PI / 2);
-      }
-
-      // Crisp white paper background
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, sheetW, sheetH);
-
-      const slots = computeSlotRects(sheetW, sheetH, sheet.creepRatio || 0);
-      const rotate180 = sideName === 'back' && shouldRotateBack180();
-      const pair = rotate180 ? [...sheet[sideName]].reverse() : sheet[sideName];
-
-      for (let i = 0; i < 2; i++) {
-        const pageNum = pair[i];
-        const slot = slots[i];
-
-        if (state.markBorder) {
-          ctx.save();
-          ctx.strokeStyle = '#cbd5e1';
-          ctx.lineWidth = 0.75;
-          ctx.setLineDash([3, 3]);
-          ctx.strokeRect(slot.x, slot.y, slot.w, slot.h);
-          ctx.restore();
-        }
-
-        if (!pageNum) {
-          ctx.save();
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
-          ctx.fillStyle = '#94a3b8';
-          ctx.font = '500 10px Inter, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('BLANK PAGE', slot.x + slot.w / 2, slot.y + slot.h / 2);
-          ctx.restore();
-          continue;
-        }
-
-        const pageBitmap = await getRenderedPageCanvas(pageNum, 1.4);
-        if (pageBitmap) {
-          const rawW = pageBitmap.width / 1.4;
-          const rawH = pageBitmap.height / 1.4;
-          const srcSwapped = state.sourceRotation === 90 || state.sourceRotation === 270;
-          const effW = srcSwapped ? rawH : rawW;
-          const effH = srcSwapped ? rawW : rawH;
-
-          const fitted = fitContentInSlot(effW, effH, slot);
-          const totalAngleDeg = (state.sourceRotation + (rotate180 ? 180 : 0)) % 360;
-
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(slot.x, slot.y, slot.w, slot.h);
-          ctx.clip();
-
-          ctx.translate(fitted.x + fitted.w / 2, fitted.y + fitted.h / 2);
-          ctx.rotate((totalAngleDeg * Math.PI) / 180);
-
-          if (srcSwapped) {
-            ctx.drawImage(pageBitmap, -fitted.h / 2, -fitted.w / 2, fitted.h, fitted.w);
-          } else {
-            ctx.drawImage(pageBitmap, -fitted.w / 2, -fitted.h / 2, fitted.w, fitted.h);
-          }
-          ctx.restore();
-        }
-
-        // Corner page badge in preview
-        ctx.save();
-        ctx.fillStyle = 'rgba(79, 70, 229, 0.88)';
-        const badgeW = 36;
-        const badgeH = 16;
-        const bx = slot.x + 6;
-        const by = slot.y + 6;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, badgeW, badgeH, 4);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '600 9px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`P.${pageNum}`, bx + badgeW / 2, by + badgeH / 2 + 0.5);
-        ctx.restore();
-      }
-
-      // Fold Line
-      if (state.markFold) {
-        ctx.save();
-        ctx.strokeStyle = '#6366f1';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath();
-        if (state.orientation === 'landscape') {
-          ctx.moveTo(sheetW / 2, 0);
-          ctx.lineTo(sheetW / 2, sheetH);
-        } else {
-          ctx.moveTo(0, sheetH / 2);
-          ctx.lineTo(sheetW, sheetH / 2);
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Trim / Crop Marks
-      if (state.markCrop) {
+      // Single source of truth for crop marks, fold line, and slug text (top-down coordinates)
+      function computeMarkGeometry(sheetW, sheetH, sheet, sideName, pair) {
         const m = Math.max(0, state.outerMarginMm) * MM_TO_PT;
-        const tick = 10;
-        ctx.save();
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 0.75;
-        ctx.beginPath();
-        ctx.moveTo(m, 0); ctx.lineTo(m, Math.max(4, m - 2));
-        ctx.moveTo(0, m); ctx.lineTo(Math.max(4, m - 2), m);
-        ctx.moveTo(sheetW - m, 0); ctx.lineTo(sheetW - m, Math.max(4, m - 2));
-        ctx.moveTo(sheetW, m); ctx.lineTo(sheetW - Math.max(4, m - 2), m);
-        ctx.moveTo(m, sheetH); ctx.lineTo(m, sheetH - Math.max(4, m - 2));
-        ctx.moveTo(0, sheetH - m); ctx.lineTo(Math.max(4, m - 2), sheetH - m);
-        ctx.moveTo(sheetW - m, sheetH); ctx.lineTo(sheetW - m, sheetH - Math.max(4, m - 2));
-        ctx.moveTo(sheetW, sheetH - m); ctx.lineTo(sheetW - Math.max(4, m - 2), sheetH - m);
+        const cornerLen = m >= 4 ? m - 2 : 0;
+        const foldTick = 10;
 
-        if (state.orientation === 'landscape') {
-          ctx.moveTo(sheetW / 2, 0); ctx.lineTo(sheetW / 2, tick);
-          ctx.moveTo(sheetW / 2, sheetH - tick); ctx.lineTo(sheetW / 2, sheetH);
-        } else {
-          ctx.moveTo(0, sheetH / 2); ctx.lineTo(tick, sheetH / 2);
-          ctx.moveTo(sheetW - tick, sheetH / 2); ctx.lineTo(sheetW, sheetH / 2);
+        const foldLine = state.orientation === 'landscape'
+          ? { x1: sheetW / 2, y1: 0, x2: sheetW / 2, y2: sheetH }
+          : { x1: 0, y1: sheetH / 2, x2: sheetW, y2: sheetH / 2 };
+
+        const cropLines = [];
+        if (cornerLen > 0) {
+          cropLines.push(
+            { x1: m, y1: 0, x2: m, y2: cornerLen },
+            { x1: 0, y1: m, x2: cornerLen, y2: m },
+            { x1: sheetW - m, y1: 0, x2: sheetW - m, y2: cornerLen },
+            { x1: sheetW, y1: m, x2: sheetW - cornerLen, y2: m },
+            { x1: m, y1: sheetH, x2: m, y2: sheetH - cornerLen },
+            { x1: 0, y1: sheetH - m, x2: cornerLen, y2: sheetH - m },
+            { x1: sheetW - m, y1: sheetH, x2: sheetW - m, y2: sheetH - cornerLen },
+            { x1: sheetW, y1: sheetH - m, x2: sheetW - cornerLen, y2: sheetH - m }
+          );
         }
-        ctx.stroke();
-        ctx.restore();
-      }
+        if (state.orientation === 'landscape') {
+          cropLines.push(
+            { x1: sheetW / 2, y1: 0, x2: sheetW / 2, y2: foldTick },
+            { x1: sheetW / 2, y1: sheetH - foldTick, x2: sheetW / 2, y2: sheetH }
+          );
+        } else {
+          cropLines.push(
+            { x1: 0, y1: sheetH / 2, x2: foldTick, y2: sheetH / 2 },
+            { x1: sheetW - foldTick, y1: sheetH / 2, x2: sheetW, y2: sheetH / 2 }
+          );
+        }
 
-      // Collation Slug
-      if (state.markSlug) {
-        ctx.save();
-        ctx.fillStyle = '#64748b';
-        ctx.font = '500 7.5px "JetBrains Mono", monospace';
         const sigLabel = sheet.signatureIndex ? ` • Sig ${sheet.signatureIndex}` : '';
         const slugText = `PikuPress • Sheet ${sheet.sheetNumber}/${state.sheets.length}${sigLabel} • ${sideName.toUpperCase()} [${pair[0] || 'Blank'} | ${pair[1] || 'Blank'}]`;
-        ctx.fillText(slugText, 10, sheetH - 5);
+
+        return { foldLine, cropLines, slugText };
+      }
+
+      function computeImpositionSheets() {
+        if (!state.totalSourcePages) {
+          state.sheets = [];
+          dom.pageRangeHint.classList.add('hidden');
+          dom.pageRange.classList.remove('has-warning');
+          dom.statSourcePages.textContent = '—';
+          dom.statPaddedPages.textContent = '—';
+          dom.statSheetCount.textContent = '—';
+          dom.statExportDims.textContent = '—';
+          dom.statBadge.textContent = 'Ready';
+          return;
+        }
+
+        const { pages: selectedPages, warning } = parsePageRange(state.pageRange, state.totalSourcePages);
+        if (warning) {
+          dom.pageRangeHint.textContent = warning;
+          dom.pageRangeHint.classList.remove('hidden');
+          dom.pageRange.classList.add('has-warning');
+        } else {
+          dom.pageRangeHint.textContent = '';
+          dom.pageRangeHint.classList.add('hidden');
+          dom.pageRange.classList.remove('has-warning');
+        }
+
+        let padded = [];
+        let sheets = [];
+
+        if (state.mode === 'saddle') {
+          padded = padPages(selectedPages, 4, state.blankPadPosition);
+          sheets = buildSaddleBlock(padded, state.direction);
+        } else if (state.mode === 'signature') {
+          const sigSize = Math.max(4, parseInt(state.signatureSize, 10) || 16);
+          padded = padPages(selectedPages, 4, state.blankPadPosition);
+          let sheetCounter = 1;
+          for (let i = 0; i < padded.length; i += sigSize) {
+            const chunk = padPages(padded.slice(i, i + sigSize), 4, 'end');
+            const sigSheets = buildSaddleBlock(chunk, state.direction);
+            sigSheets.forEach((sh, idx) => {
+              sh.sheetNumber = sheetCounter++;
+              sh.signatureIndex = Math.floor(i / sigSize) + 1;
+              sh.signatureSheet = idx + 1;
+              sheets.push(sh);
+            });
+          }
+        } else if (state.mode === 'cutstack') {
+          padded = padPages(selectedPages, 4, state.blankPadPosition);
+          const half = padded.length / 2;
+          const numSheets = half / 2;
+          for (let s = 0; s < numSheets; s++) {
+            const aFront = padded[2 * s];
+            const aBack = padded[2 * s + 1];
+            const bFront = padded[half + 2 * s];
+            const bBack = padded[half + 2 * s + 1];
+            sheets.push({
+              sheetNumber: s + 1,
+              creepRatio: 0,
+              front: state.direction === 'ltr' ? [aFront, bFront] : [bFront, aFront],
+              back: state.direction === 'ltr' ? [aBack, bBack] : [bBack, aBack]
+            });
+          }
+        } else if (state.mode === 'repeat') {
+          padded = padPages(selectedPages, 2, 'end');
+          const numSheets = padded.length / 2;
+          for (let s = 0; s < numSheets; s++) {
+            const pFront = padded[2 * s];
+            const pBack = padded[2 * s + 1];
+            sheets.push({
+              sheetNumber: s + 1,
+              creepRatio: 0,
+              front: [pFront, pFront],
+              back: [pBack, pBack]
+            });
+          }
+        }
+
+        state.sheets = sheets;
+        if (state.currentSheetIdx >= sheets.length) {
+          state.currentSheetIdx = Math.max(0, sheets.length - 1);
+        }
+
+        const exp = getExportedPageDimensions();
+        const expMmW = Math.round(exp.width / MM_TO_PT);
+        const expMmH = Math.round(exp.height / MM_TO_PT);
+
+        dom.statSourcePages.textContent = `${selectedPages.length} pgs`;
+        dom.statPaddedPages.textContent = `${padded.length} pgs`;
+        dom.statSheetCount.textContent = `${sheets.length} ${sheets.length === 1 ? 'sheet' : 'sheets'}`;
+        dom.statExportDims.textContent = `${expMmW} × ${expMmH} mm (${state.sheetRotation}°)`;
+        dom.statBadge.textContent = `Sheet ${state.sheetRotation}°`;
+      }
+
+      // =========================================================================
+      // 5. UI SYNCHRONIZATION
+      // =========================================================================
+      function updateContextualHintsAndAvailability() {
+        const isSignature = state.mode === 'signature';
+        const isRepeat = state.mode === 'repeat';
+        const supportsCreep = state.mode === 'saddle' || state.mode === 'signature';
+
+        dom.signatureRow.classList.toggle('hidden', !isSignature);
+        dom.directionGroup.classList.toggle('is-disabled', isRepeat);
+        dom.blankPadGroup.classList.toggle('is-disabled', isRepeat);
+        dom.creepGroup.classList.toggle('is-disabled', !supportsCreep);
+
+        // Output sheet tray hint
+        if (state.sheetRotation === 0) {
+          dom.sheetRotHint.textContent = 'Unrotated';
+        } else if (state.sheetRotation === 180) {
+          dom.sheetRotHint.textContent = 'Inverted 180°';
+        } else {
+          dom.sheetRotHint.textContent = state.orientation === 'landscape'
+            ? 'Upright A4/Letter Tray'
+            : 'Sideways Tray';
+        }
+
+        // Back-side rotation hint
+        if (state.backRotation === 'auto') {
+          dom.backRotHint.textContent = shouldRotateBack180()
+            ? 'Auto → 180° Flip'
+            : 'Auto → 0° Upright';
+        } else {
+          dom.backRotHint.textContent = state.backRotation === '180'
+            ? 'Manual override (180°)'
+            : 'Manual override (0°)';
+        }
+
+        // Duplex tip
+        const flipLabel = getRecommendedPrinterFlip();
+        dom.duplexTipText.textContent = '';
+        dom.duplexTipText.append(`Sheet ${state.sheetRotation}° • Duplex: `);
+        const strong = document.createElement('strong');
+        strong.textContent = flipLabel;
+        dom.duplexTipText.appendChild(strong);
+      }
+
+      function syncAllControlsFromState() {
+        dom.impositionMode.value = state.mode;
+        dom.signatureSize.value = String(state.signatureSize);
+        dom.pageRange.value = state.pageRange;
+        dom.paperSize.value = state.paperSize;
+
+        dom.outerMargin.value = String(state.outerMarginMm);
+        dom.innerGutter.value = String(state.innerGutterMm);
+        dom.creepMm.value = String(state.creepMm);
+
+        dom.markFold.checked = state.markFold;
+        dom.markCrop.checked = state.markCrop;
+        dom.markBorder.checked = state.markBorder;
+        dom.markSlug.checked = state.markSlug;
+
+        setSegGroupActive('direction', state.direction);
+        setSegGroupActive('flipEdge', state.flipEdge);
+        setSegGroupActive('orientation', state.orientation);
+        setSegGroupActive('blankPadPosition', state.blankPadPosition);
+        setSegGroupActive('fitMode', state.fitMode);
+        setSegGroupActive('sourceRotation', state.sourceRotation);
+        setSegGroupActive('sheetRotation', state.sheetRotation);
+        setSegGroupActive('backRotation', state.backRotation);
+        setSegGroupActive('previewAngle', state.previewAngle);
+        setSegGroupActive('viewMode', state.viewMode);
+
+        dom.zoomResetBtn.textContent = `${Math.round(state.zoom * 100)}%`;
+        updateContextualHintsAndAvailability();
+      }
+
+      // =========================================================================
+      // 6. LIVE CANVAS PREVIEW RENDERER (PDF.JS)
+      // =========================================================================
+      async function getRenderedPageCanvas(pageNum, targetScale = PREVIEW_BITMAP_SCALE) {
+        if (!pageNum || !state.pdfjsDoc) return null;
+        const cacheKey = `${pageNum}@${targetScale.toFixed(2)}`;
+        if (pageBitmapCache.has(cacheKey)) {
+          return pageBitmapCache.get(cacheKey);
+        }
+
+        const page = await state.pdfjsDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: targetScale });
+        const offscreen = document.createElement('canvas');
+        offscreen.width = Math.ceil(viewport.width);
+        offscreen.height = Math.ceil(viewport.height);
+        const ctx = offscreen.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, offscreen.width, offscreen.height);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        pageBitmapCache.set(cacheKey, offscreen);
+        return offscreen;
+      }
+
+      async function drawSheetSideToCanvas(canvas, sheet, sideName, displayScale, token) {
+        const { width: sheetW, height: sheetH } = getOutputSheetDimensions();
+        const applySheetRot = state.previewAngle === 'actual' ? state.sheetRotation : 0;
+        const isSwapped = applySheetRot === 90 || applySheetRot === 270;
+
+        const finalW = isSwapped ? sheetH : sheetW;
+        const finalH = isSwapped ? sheetW : sheetH;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.style.width = `${Math.round(finalW * displayScale)}px`;
+        canvas.style.height = `${Math.round(finalH * displayScale)}px`;
+        canvas.width = Math.round(finalW * displayScale * dpr);
+        canvas.height = Math.round(finalH * displayScale * dpr);
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(displayScale * dpr, displayScale * dpr);
+
+        if (applySheetRot === 90) {
+          ctx.translate(sheetH, 0);
+          ctx.rotate(Math.PI / 2);
+        } else if (applySheetRot === 180) {
+          ctx.translate(sheetW, sheetH);
+          ctx.rotate(Math.PI);
+        } else if (applySheetRot === 270) {
+          ctx.translate(0, sheetW);
+          ctx.rotate(-Math.PI / 2);
+        }
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, sheetW, sheetH);
+
+        const slots = computeSlotRects(sheetW, sheetH, sheet.creepRatio || 0);
+        const rotate180 = sideName === 'back' && shouldRotateBack180();
+        const pair = rotate180 ? [...sheet[sideName]].reverse() : sheet[sideName];
+
+        for (let i = 0; i < 2; i++) {
+          if (token !== state.renderToken) {
+            ctx.restore();
+            return;
+          }
+
+          const pageNum = pair[i];
+          const slot = slots[i];
+          const clipRect = slot.clip;
+
+          if (state.markBorder && clipRect.w > 0 && clipRect.h > 0) {
+            ctx.save();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 0.75;
+            ctx.setLineDash([3, 3]);
+            ctx.strokeRect(clipRect.x, clipRect.y, clipRect.w, clipRect.h);
+            ctx.restore();
+          }
+
+          if (!pageNum) {
+            if (clipRect.w > 0 && clipRect.h > 0) {
+              ctx.save();
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillRect(clipRect.x, clipRect.y, clipRect.w, clipRect.h);
+              ctx.fillStyle = '#94a3b8';
+              ctx.font = '500 10px Inter, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('BLANK PAGE', clipRect.x + clipRect.w / 2, clipRect.y + clipRect.h / 2);
+              ctx.restore();
+            }
+            continue;
+          }
+
+          const pageBitmap = await getRenderedPageCanvas(pageNum);
+          if (token !== state.renderToken) {
+            ctx.restore();
+            return;
+          }
+
+          if (pageBitmap && clipRect.w > 0 && clipRect.h > 0) {
+            const rawW = pageBitmap.width / PREVIEW_BITMAP_SCALE;
+            const rawH = pageBitmap.height / PREVIEW_BITMAP_SCALE;
+            const srcSwapped = state.sourceRotation === 90 || state.sourceRotation === 270;
+            const effW = srcSwapped ? rawH : rawW;
+            const effH = srcSwapped ? rawW : rawH;
+
+            const fitted = fitContentInSlot(effW, effH, slot);
+            const totalAngleDeg = normalizeAngle(state.sourceRotation + (rotate180 ? 180 : 0));
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(clipRect.x, clipRect.y, clipRect.w, clipRect.h);
+            ctx.clip();
+
+            ctx.translate(fitted.x + fitted.w / 2, fitted.y + fitted.h / 2);
+            ctx.rotate((totalAngleDeg * Math.PI) / 180);
+
+            if (srcSwapped) {
+              ctx.drawImage(pageBitmap, -fitted.h / 2, -fitted.w / 2, fitted.h, fitted.w);
+            } else {
+              ctx.drawImage(pageBitmap, -fitted.w / 2, -fitted.h / 2, fitted.w, fitted.h);
+            }
+            ctx.restore();
+          }
+
+          // Corner page badge in preview only
+          if (clipRect.w > 40 && clipRect.h > 24) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(79, 70, 229, 0.88)';
+            const badgeW = 36;
+            const badgeH = 16;
+            const bx = clipRect.x + 6;
+            const by = clipRect.y + 6;
+            ctx.beginPath();
+            ctx.roundRect(bx, by, badgeW, badgeH, 4);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '600 9px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`P.${pageNum}`, bx + badgeW / 2, by + badgeH / 2 + 0.5);
+            ctx.restore();
+          }
+        }
+
+        const marks = computeMarkGeometry(sheetW, sheetH, sheet, sideName, pair);
+
+        if (state.markFold) {
+          ctx.save();
+          ctx.strokeStyle = '#6366f1';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(marks.foldLine.x1, marks.foldLine.y1);
+          ctx.lineTo(marks.foldLine.x2, marks.foldLine.y2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (state.markCrop) {
+          ctx.save();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 0.75;
+          ctx.beginPath();
+          for (const line of marks.cropLines) {
+            ctx.moveTo(line.x1, line.y1);
+            ctx.lineTo(line.x2, line.y2);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (state.markSlug) {
+          ctx.save();
+          ctx.fillStyle = '#64748b';
+          ctx.font = '500 7.5px "JetBrains Mono", monospace';
+          ctx.fillText(marks.slugText, 10, sheetH - 5);
+          ctx.restore();
+        }
+
         ctx.restore();
       }
 
-      ctx.restore();
-    }
+      async function renderPreview() {
+        const token = ++state.renderToken;
 
-    async function renderPreview() {
-      const token = ++state.renderToken;
-      const emptyEl = document.getElementById('emptyState');
-      const workspaceEl = document.getElementById('canvasWorkspace');
-      const stageEl = document.getElementById('previewStage');
+        if (!state.pdfjsDoc || state.sheets.length === 0) {
+          dom.emptyState.classList.remove('hidden');
+          dom.canvasWorkspace.classList.add('hidden');
+          dom.previewStage.classList.add('justify-center');
+          dom.sheetIndicator.textContent = 'Sheet 0 / 0';
+          dom.prevSheetBtn.disabled = true;
+          dom.nextSheetBtn.disabled = true;
+          return;
+        }
 
-      if (!state.pdfjsDoc || state.sheets.length === 0) {
-        emptyEl.classList.remove('hidden');
-        workspaceEl.classList.add('hidden');
-        stageEl.classList.add('justify-center');
-        document.getElementById('sheetIndicator').textContent = 'Sheet 0 / 0';
-        document.getElementById('prevSheetBtn').disabled = true;
-        document.getElementById('nextSheetBtn').disabled = true;
-        return;
-      }
+        dom.emptyState.classList.add('hidden');
+        dom.canvasWorkspace.classList.remove('hidden');
+        dom.previewStage.classList.remove('justify-center');
 
-      emptyEl.classList.add('hidden');
-      workspaceEl.classList.remove('hidden');
-      stageEl.classList.remove('justify-center');
+        const totalSheets = state.sheets.length;
+        dom.sheetIndicator.textContent = `Sheet ${state.currentSheetIdx + 1} / ${totalSheets}`;
+        dom.prevSheetBtn.disabled = state.viewMode === 'grid' || state.currentSheetIdx <= 0;
+        dom.nextSheetBtn.disabled = state.viewMode === 'grid' || state.currentSheetIdx >= totalSheets - 1;
 
-      const totalSheets = state.sheets.length;
-      document.getElementById('sheetIndicator').textContent = `Sheet ${state.currentSheetIdx + 1} / ${totalSheets}`;
-      document.getElementById('prevSheetBtn').disabled = state.viewMode === 'grid' || state.currentSheetIdx <= 0;
-      document.getElementById('nextSheetBtn').disabled = state.viewMode === 'grid' || state.currentSheetIdx >= totalSheets - 1;
+        const sheetsToRender = state.viewMode === 'single'
+          ? [state.sheets[state.currentSheetIdx]]
+          : state.sheets;
 
-      const sheetsToRender = state.viewMode === 'single'
-        ? [state.sheets[state.currentSheetIdx]]
-        : state.sheets;
+        const { width: sheetW, height: sheetH } = getOutputSheetDimensions();
+        const applySheetRot = state.previewAngle === 'actual' ? state.sheetRotation : 0;
+        const displayW = (applySheetRot === 90 || applySheetRot === 270) ? sheetH : sheetW;
+        const displayH = (applySheetRot === 90 || applySheetRot === 270) ? sheetW : sheetH;
 
-      const { width: sheetW, height: sheetH } = getOutputSheetDimensions();
-      const applySheetRot = state.previewAngle === 'actual' ? state.sheetRotation : 0;
-      const displayW = (applySheetRot === 90 || applySheetRot === 270) ? sheetH : sheetW;
-      const displayH = (applySheetRot === 90 || applySheetRot === 270) ? sheetW : sheetH;
+        const stageWidth = Math.max(320, dom.previewStage.clientWidth - 64);
+        const maxSingleWidth = displayW >= displayH
+          ? Math.min(stageWidth, 720)
+          : Math.min(stageWidth, 460);
 
-      const stageWidth = Math.max(320, stageEl.clientWidth - 64);
-      const maxSingleWidth = displayW >= displayH
-        ? Math.min(stageWidth, 720)
-        : Math.min(stageWidth, 460);
+        const baseScale = state.viewMode === 'single'
+          ? (maxSingleWidth / displayW) * state.zoom
+          : (Math.min(stageWidth / 2 - 24, 420) / displayW) * state.zoom;
 
-      const baseScale = state.viewMode === 'single'
-        ? (maxSingleWidth / displayW) * state.zoom
-        : (Math.min(stageWidth / 2 - 24, 420) / displayW) * state.zoom;
+        const fragment = document.createDocumentFragment();
+        const pendingDraws = [];
 
-      workspaceEl.innerHTML = '';
+        for (const sheet of sheetsToRender) {
+          const sheetGroup = document.createElement('div');
+          sheetGroup.className = 'w-full max-w-5xl flex flex-col items-center gap-3';
 
-      for (const sheet of sheetsToRender) {
+          const headerLabel = document.createElement('div');
+          headerLabel.className = 'flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-main';
+
+          const sheetBadge = document.createElement('span');
+          sheetBadge.className = 'px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-mono-code text-[11px]';
+          sheetBadge.textContent = `Sheet ${sheet.sheetNumber} of ${totalSheets}`;
+          headerLabel.appendChild(sheetBadge);
+
+          if (sheet.signatureIndex) {
+            const sigSpan = document.createElement('span');
+            sigSpan.className = 'text-sub';
+            sigSpan.textContent = `Signature ${sheet.signatureIndex} (Sheet ${sheet.signatureSheet})`;
+            headerLabel.appendChild(sigSpan);
+          }
+
+          const rotBadges = [];
+          if (state.sourceRotation !== 0) rotBadges.push(`Pages ${state.sourceRotation}°`);
+          if (state.sheetRotation !== 0) rotBadges.push(`Sheet ${state.sheetRotation}°`);
+          if (rotBadges.length) {
+            const rotSpan = document.createElement('span');
+            rotSpan.className = 'px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-mono-code text-[10px]';
+            rotSpan.textContent = `Export: ${rotBadges.join(' • ')}`;
+            headerLabel.appendChild(rotSpan);
+          }
+
+          sheetGroup.appendChild(headerLabel);
+
+          const sidesRow = document.createElement('div');
+          sidesRow.className = state.viewMode === 'grid'
+            ? 'grid grid-cols-1 md:grid-cols-2 gap-6 justify-items-center'
+            : 'flex flex-col xl:flex-row items-center justify-center gap-6';
+
+          for (const sideName of ['front', 'back']) {
+            const card = document.createElement('div');
+            card.className = 'flex flex-col items-center gap-2';
+
+            const pair = (sideName === 'back' && shouldRotateBack180())
+              ? [...sheet[sideName]].reverse()
+              : sheet[sideName];
+
+            const sideHeader = document.createElement('div');
+            sideHeader.className = 'flex items-center justify-between w-full px-1 text-[11px] font-mono-code text-sub';
+            const posLabels = state.orientation === 'landscape' ? ['Left', 'Right'] : ['Top', 'Bottom'];
+
+            const sideTitle = document.createElement('span');
+            sideTitle.className = `font-bold uppercase tracking-wider ${sideName === 'front' ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-700 dark:text-emerald-400'}`;
+            sideTitle.textContent = `${sideName} Side`;
+
+            const sidePages = document.createElement('span');
+            sidePages.append(`${posLabels[0]}: `);
+            const p0 = document.createElement('strong');
+            p0.textContent = String(pair[0] || 'Blank');
+            sidePages.appendChild(p0);
+            sidePages.append(` | ${posLabels[1]}: `);
+            const p1 = document.createElement('strong');
+            p1.textContent = String(pair[1] || 'Blank');
+            sidePages.appendChild(p1);
+
+            sideHeader.appendChild(sideTitle);
+            sideHeader.appendChild(sidePages);
+
+            const canvas = document.createElement('canvas');
+            canvas.className = 'paper-sheet';
+
+            card.appendChild(sideHeader);
+            card.appendChild(canvas);
+            sidesRow.appendChild(card);
+
+            pendingDraws.push({ canvas, sheet, sideName });
+          }
+
+          sheetGroup.appendChild(sidesRow);
+          fragment.appendChild(sheetGroup);
+        }
+
         if (token !== state.renderToken) return;
+        dom.canvasWorkspace.innerHTML = '';
+        dom.canvasWorkspace.appendChild(fragment);
 
-        const sheetGroup = document.createElement('div');
-        sheetGroup.className = 'w-full max-w-5xl flex flex-col items-center gap-3';
-
-        const headerLabel = document.createElement('div');
-        headerLabel.className = 'flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-main';
-        const sigText = sheet.signatureIndex ? ` — Signature ${sheet.signatureIndex} (Sheet ${sheet.signatureSheet})` : '';
-        const rotBadges = [];
-        if (state.sourceRotation !== 0) rotBadges.push(`Pages ${state.sourceRotation}°`);
-        if (state.sheetRotation !== 0) rotBadges.push(`Sheet ${state.sheetRotation}°`);
-        const badgeHtml = rotBadges.length
-          ? `<span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono-code text-[10px]">Export: ${rotBadges.join(' • ')}</span>`
-          : '';
-
-        headerLabel.innerHTML = `
-          <span class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-mono-code text-[11px]">Sheet ${sheet.sheetNumber} of ${totalSheets}</span>
-          <span class="text-sub">${sigText}</span>
-          ${badgeHtml}
-        `;
-        sheetGroup.appendChild(headerLabel);
-
-        const sidesRow = document.createElement('div');
-        sidesRow.className = state.viewMode === 'grid'
-          ? 'grid grid-cols-1 md:grid-cols-2 gap-6 justify-items-center'
-          : 'flex flex-col xl:flex-row items-center justify-center gap-6';
-
-        for (const sideName of ['front', 'back']) {
-          const card = document.createElement('div');
-          card.className = 'flex flex-col items-center gap-2';
-
-          const pair = (sideName === 'back' && shouldRotateBack180())
-            ? [...sheet[sideName]].reverse()
-            : sheet[sideName];
-
-          const sideHeader = document.createElement('div');
-          sideHeader.className = 'flex items-center justify-between w-full px-1 text-[11px] font-mono-code text-sub';
-          const posLabels = state.orientation === 'landscape' ? ['Left', 'Right'] : ['Top', 'Bottom'];
-          sideHeader.innerHTML = `
-            <span class="font-bold uppercase tracking-wider ${sideName === 'front' ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-600 dark:text-emerald-400'}">
-              ${sideName} Side
-            </span>
-            <span>${posLabels[0]}: <strong>${pair[0] || 'Blank'}</strong> | ${posLabels[1]}: <strong>${pair[1] || 'Blank'}</strong></span>
-          `;
-
-          const canvas = document.createElement('canvas');
-          canvas.className = 'paper-sheet';
-          card.appendChild(sideHeader);
-          card.appendChild(canvas);
-          sidesRow.appendChild(card);
-
-          await drawSheetSideToCanvas(canvas, sheet, sideName, baseScale);
-        }
-
-        sheetGroup.appendChild(sidesRow);
-        workspaceEl.appendChild(sheetGroup);
-      }
-    }
-
-    // =========================================================================
-    // 5. VECTOR PDF EXPORT ENGINE (PDF-LIB)
-    // =========================================================================
-    function drawRotatedEmbeddedPage(outPage, embedded, slotPdf, totalAngleDeg, degreesFn) {
-      const srcSwapped = totalAngleDeg === 90 || totalAngleDeg === 270;
-      const effW = srcSwapped ? embedded.height : embedded.width;
-      const effH = srcSwapped ? embedded.width : embedded.height;
-      const fitted = fitContentInSlot(effW, effH, slotPdf);
-
-      // Center of the target slot rect in PDF bottom-left coordinates
-      const cx = fitted.x + fitted.w / 2;
-      const cy = fitted.y + fitted.h / 2;
-
-      if (totalAngleDeg === 0) {
-        outPage.drawPage(embedded, {
-          x: fitted.x,
-          y: fitted.y,
-          width: fitted.w,
-          height: fitted.h
-        });
-      } else if (totalAngleDeg === 90) {
-        // 90° clockwise in PDF coordinates = -90° (or 270° CCW)
-        // Visual width = fitted.w (comes from embedded.height), visual height = fitted.h (comes from embedded.width)
-        outPage.drawPage(embedded, {
-          x: cx - fitted.w / 2,
-          y: cy + fitted.h / 2,
-          width: fitted.h,
-          height: fitted.w,
-          rotate: degreesFn(-90)
-        });
-      } else if (totalAngleDeg === 180) {
-        outPage.drawPage(embedded, {
-          x: cx + fitted.w / 2,
-          y: cy + fitted.h / 2,
-          width: fitted.w,
-          height: fitted.h,
-          rotate: degreesFn(180)
-        });
-      } else if (totalAngleDeg === 270) {
-        // 270° clockwise = 90° CCW
-        outPage.drawPage(embedded, {
-          x: cx + fitted.w / 2,
-          y: cy - fitted.h / 2,
-          width: fitted.h,
-          height: fitted.w,
-          rotate: degreesFn(90)
-        });
-      }
-    }
-
-    async function generateBookletPdfBytes() {
-      const { PDFDocument, rgb, StandardFonts, degrees } = PDFLib;
-      const srcDoc = await PDFDocument.load(state.sourceBytes);
-      const outDoc = await PDFDocument.create();
-      const font = await outDoc.embedFont(StandardFonts.Helvetica);
-
-      const srcPages = srcDoc.getPages();
-      const { width: sheetW, height: sheetH } = getOutputSheetDimensions();
-      const rotate180 = shouldRotateBack180();
-
-      // Pre-embed all referenced source pages once
-      const embeddedMap = new Map();
-      const neededIndices = new Set();
-      state.sheets.forEach(s => {
-        [...s.front, ...s.back].forEach(p => {
-          if (p) neededIndices.add(p - 1);
-        });
-      });
-
-      for (const idx of neededIndices) {
-        const srcPage = srcPages[idx];
-        const { x, y, width, height } = srcPage.getMediaBox();
-        const embedded = await outDoc.embedPage(srcPage, {
-          left: x,
-          bottom: y,
-          right: x + width,
-          top: y + height
-        });
-        embeddedMap.set(idx + 1, embedded);
-      }
-
-      for (const sheet of state.sheets) {
-        const slotsTopDown = computeSlotRects(sheetW, sheetH, sheet.creepRatio || 0);
-
-        for (const sideName of ['front', 'back']) {
-          const outPage = outDoc.addPage([sheetW, sheetH]);
-          const isFlippedSide = sideName === 'back' && rotate180;
-          const pair = isFlippedSide ? [...sheet[sideName]].reverse() : sheet[sideName];
-
-          for (let i = 0; i < 2; i++) {
-            const pageNum = pair[i];
-            const slotTopDown = slotsTopDown[i];
-            const slotPdf = {
-              x: slotTopDown.x,
-              y: sheetH - slotTopDown.y - slotTopDown.h,
-              w: slotTopDown.w,
-              h: slotTopDown.h
-            };
-
-            if (state.markBorder) {
-              outPage.drawRectangle({
-                x: slotPdf.x,
-                y: slotPdf.y,
-                width: slotPdf.w,
-                height: slotPdf.h,
-                borderColor: rgb(0.78, 0.82, 0.87),
-                borderWidth: 0.5
-              });
-            }
-
-            if (!pageNum) continue;
-            const embedded = embeddedMap.get(pageNum);
-            if (!embedded) continue;
-
-            const totalAngleDeg = (state.sourceRotation + (isFlippedSide ? 180 : 0)) % 360;
-            drawRotatedEmbeddedPage(outPage, embedded, slotPdf, totalAngleDeg, degrees);
-          }
-
-          // Fold Line
-          if (state.markFold) {
-            if (state.orientation === 'landscape') {
-              outPage.drawLine({
-                start: { x: sheetW / 2, y: 0 },
-                end: { x: sheetW / 2, y: sheetH },
-                thickness: 0.6,
-                color: rgb(0.45, 0.48, 0.9),
-                dashArray: [4, 4]
-              });
-            } else {
-              outPage.drawLine({
-                start: { x: 0, y: sheetH / 2 },
-                end: { x: sheetW, y: sheetH / 2 },
-                thickness: 0.6,
-                color: rgb(0.45, 0.48, 0.9),
-                dashArray: [4, 4]
-              });
-            }
-          }
-
-          // Crop Marks
-          if (state.markCrop) {
-            const m = Math.max(0, state.outerMarginMm) * MM_TO_PT;
-            const tick = 10;
-            const c = rgb(0.1, 0.1, 0.1);
-            const lines = [
-              [{ x: m, y: sheetH }, { x: m, y: sheetH - Math.max(4, m - 2) }],
-              [{ x: 0, y: sheetH - m }, { x: Math.max(4, m - 2), y: sheetH - m }],
-              [{ x: sheetW - m, y: sheetH }, { x: sheetW - m, y: sheetH - Math.max(4, m - 2) }],
-              [{ x: sheetW, y: sheetH - m }, { x: sheetW - Math.max(4, m - 2), y: sheetH - m }],
-              [{ x: m, y: 0 }, { x: m, y: Math.max(4, m - 2) }],
-              [{ x: 0, y: m }, { x: Math.max(4, m - 2), y: m }],
-              [{ x: sheetW - m, y: 0 }, { x: sheetW - m, y: Math.max(4, m - 2) }],
-              [{ x: sheetW, y: m }, { x: sheetW - Math.max(4, m - 2), y: m }]
-            ];
-            if (state.orientation === 'landscape') {
-              lines.push(
-                [{ x: sheetW / 2, y: sheetH }, { x: sheetW / 2, y: sheetH - tick }],
-                [{ x: sheetW / 2, y: 0 }, { x: sheetW / 2, y: tick }]
-              );
-            } else {
-              lines.push(
-                [{ x: 0, y: sheetH / 2 }, { x: tick, y: sheetH / 2 }],
-                [{ x: sheetW - tick, y: sheetH / 2 }, { x: sheetW, y: sheetH / 2 }]
-              );
-            }
-            for (const [start, end] of lines) {
-              outPage.drawLine({ start, end, thickness: 0.5, color: c });
-            }
-          }
-
-          // Collation Slug
-          if (state.markSlug) {
-            const sigLabel = sheet.signatureIndex ? ` • Sig ${sheet.signatureIndex}` : '';
-            const slugText = `PikuPress • Sheet ${sheet.sheetNumber}/${state.sheets.length}${sigLabel} • ${sideName.toUpperCase()} [${pair[0] || 'Blank'} | ${pair[1] || 'Blank'}]`;
-            outPage.drawText(slugText, {
-              x: 10,
-              y: 5,
-              size: 7,
-              font,
-              color: rgb(0.42, 0.46, 0.53)
-            });
-          }
+        for (const item of pendingDraws) {
+          if (token !== state.renderToken) return;
+          await drawSheetSideToCanvas(item.canvas, item.sheet, item.sideName, baseScale, token);
         }
       }
 
-      // Apply Whole-Sheet Rotation (0°, 90° CW, 180°, 270° / 90° CCW) on export
-      if (state.sheetRotation !== 0) {
-        const unrotatedBytes = await outDoc.save();
-        const unrotatedDoc = await PDFDocument.load(unrotatedBytes);
-        const finalDoc = await PDFDocument.create();
-        const pages = unrotatedDoc.getPages();
-
-        for (const p of pages) {
-          const embeddedSheet = await finalDoc.embedPage(p);
-          if (state.sheetRotation === 90) {
-            // 90° CW -> PDF -90°
-            const finalPage = finalDoc.addPage([sheetH, sheetW]);
-            finalPage.drawPage(embeddedSheet, {
-              x: 0,
-              y: sheetW,
-              width: sheetW,
-              height: sheetH,
-              rotate: degrees(-90)
-            });
-          } else if (state.sheetRotation === 180) {
-            const finalPage = finalDoc.addPage([sheetW, sheetH]);
-            finalPage.drawPage(embeddedSheet, {
-              x: sheetW,
-              y: sheetH,
-              width: sheetW,
-              height: sheetH,
-              rotate: degrees(180)
-            });
-          } else if (state.sheetRotation === 270) {
-            // 90° CCW -> PDF +90°
-            const finalPage = finalDoc.addPage([sheetH, sheetW]);
-            finalPage.drawPage(embeddedSheet, {
-              x: sheetH,
-              y: 0,
-              width: sheetW,
-              height: sheetH,
-              rotate: degrees(90)
-            });
-          }
-        }
-        return await finalDoc.save();
-      }
-
-      return await outDoc.save();
-    }
-
-    // =========================================================================
-    // 6. PDF LOADING & SAMPLE ZINE GENERATOR
-    // =========================================================================
-    async function loadPdfBuffer(arrayBuffer, fileName) {
-      pageBitmapCache.clear();
-      state.sourceBytes = arrayBuffer;
-      state.fileName = fileName;
-
-      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
-      const pdfjsDoc = await loadingTask.promise;
-      state.pdfjsDoc = pdfjsDoc;
-      state.totalSourcePages = pdfjsDoc.numPages;
-
-      const firstPage = await pdfjsDoc.getPage(1);
-      const vp = firstPage.getViewport({ scale: 1 });
-      state.firstPageSize = [vp.width, vp.height];
-      state.currentSheetIdx = 0;
-
-      // Update UI badges & buttons
-      document.getElementById('docStatusBar').classList.remove('hidden');
-      document.getElementById('headerFileName').textContent = fileName;
-      document.getElementById('headerPageCount').textContent = `${state.totalSourcePages} pages`;
-      document.getElementById('sidebarFileName').textContent = fileName;
-      document.getElementById('sidebarFileMeta').textContent = `${state.totalSourcePages} pages • ${(arrayBuffer.byteLength / 1024).toFixed(1)} KB`;
-
-      document.getElementById('downloadBtn').disabled = false;
-      document.getElementById('printBtn').disabled = false;
-
-      computeImpositionSheets();
-      await renderPreview();
-    }
-
-    async function createSampleZinePdf() {
-      const { PDFDocument, rgb, StandardFonts } = PDFLib;
-      const doc = await PDFDocument.create();
-      const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
-      const fontReg = await doc.embedFont(StandardFonts.Helvetica);
-
-      const totalPages = 10;
-      const palette = [
-        rgb(0.31, 0.27, 0.90),
-        rgb(0.05, 0.58, 0.53),
-        rgb(0.85, 0.35, 0.16),
-        rgb(0.15, 0.39, 0.92),
-        rgb(0.49, 0.23, 0.93),
-        rgb(0.06, 0.46, 0.43),
-        rgb(0.75, 0.15, 0.45),
-        rgb(0.12, 0.25, 0.68),
-        rgb(0.80, 0.45, 0.05),
-        rgb(0.12, 0.16, 0.23)
-      ];
-
-      for (let i = 1; i <= totalPages; i++) {
-        const page = doc.addPage([419.53, 595.28]); // A5 Portrait (2-up = A4)
-        const accent = palette[i - 1];
-
-        page.drawRectangle({ x: 24, y: 24, width: 371.5, height: 547.2, borderColor: accent, borderWidth: 2 });
-        page.drawRectangle({ x: 24, y: 484, width: 371.5, height: 87.2, color: accent });
-
-        const title = i === 1 ? 'PIKUPRESS ZINE' : i === totalPages ? 'BACK COVER' : `CHAPTER ${i - 1}`;
-        page.drawText(title, { x: 44, y: 518, size: 22, font: fontBold, color: rgb(1, 1, 1) });
-
-        page.drawText(`Page ${i}`, {
-          x: 148,
-          y: 285,
-          size: 46,
-          font: fontBold,
-          color: accent
-        });
-
-        page.drawText(`Sample 10-page A5 document padded to 12 pages (3 A4 sheets).`, {
-          x: 48,
-          y: 235,
-          size: 10.5,
-          font: fontReg,
-          color: rgb(0.35, 0.4, 0.48)
-        });
-
-        page.drawText(`${i} / ${totalPages}`, {
-          x: 195,
-          y: 42,
-          size: 11,
-          font: fontBold,
-          color: accent
-        });
-      }
-
-      const bytes = await doc.save();
-      await loadPdfBuffer(bytes.buffer, 'pikupress-sample-zine.pdf');
-    }
-
-    // =========================================================================
-    // 7. EVENT WIRING
-    // =========================================================================
-    function updateDuplexTip() {
-      const tipEl = document.getElementById('duplexTip');
-      const hintEl = document.getElementById('sheetRotHint');
-      const isTurned90 = state.sheetRotation === 90 || state.sheetRotation === 270;
-
-      if (hintEl) {
-        if (state.sheetRotation === 0) hintEl.textContent = 'Unrotated';
-        else if (state.sheetRotation === 180) hintEl.textContent = 'Inverted 180°';
-        else hintEl.textContent = state.orientation === 'landscape' ? 'Upright A4/Letter Tray' : 'Sideways Tray';
-      }
-
-      if (!tipEl) return;
-      const effectiveFlip = isTurned90
-        ? (state.flipEdge === 'short' ? 'Flip on Long Edge' : 'Flip on Short Edge')
-        : (state.flipEdge === 'short' ? 'Flip on Short Edge' : 'Flip on Long Edge');
-
-      tipEl.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5 text-indigo-500"></i><span>Sheet ${state.sheetRotation}° • Duplex: <strong>${effectiveFlip}</strong></span>`;
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function bindEvents() {
-      const pdfInput = document.getElementById('pdfInput');
-      const triggerFilePicker = () => pdfInput.click();
-
-      document.getElementById('heroUploadBtn').addEventListener('click', triggerFilePicker);
-      document.getElementById('changeFileBtn').addEventListener('click', triggerFilePicker);
-
-      pdfInput.addEventListener('change', async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const buf = await file.arrayBuffer();
-        await loadPdfBuffer(buf, file.name);
-        pdfInput.value = '';
-      });
-
-      // Drag and drop anywhere on window
-      window.addEventListener('dragover', (e) => e.preventDefault());
-      window.addEventListener('drop', async (e) => {
-        e.preventDefault();
-        const file = e.dataTransfer?.files?.[0];
-        if (file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) {
-          const buf = await file.arrayBuffer();
-          await loadPdfBuffer(buf, file.name);
-        }
-      });
-
-      // Sample PDF buttons
-      document.getElementById('loadSampleBtn').addEventListener('click', createSampleZinePdf);
-      document.getElementById('heroSampleBtn').addEventListener('click', createSampleZinePdf);
-
-      // Imposition mode
-      document.getElementById('impositionMode').addEventListener('change', async (e) => {
-        state.mode = e.target.value;
-        document.getElementById('signatureRow').classList.toggle('hidden', state.mode !== 'signature');
-        computeImpositionSheets();
-        await renderPreview();
-      });
-
-      document.getElementById('signatureSize').addEventListener('change', async (e) => {
-        state.signatureSize = parseInt(e.target.value, 10);
-        computeImpositionSheets();
-        await renderPreview();
-      });
-
-      // Direction (LTR / RTL)
-      document.querySelectorAll('.dir-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          state.direction = btn.dataset.dir;
-          document.querySelectorAll('.dir-btn').forEach(b => b.classList.toggle('active', b === btn));
-          computeImpositionSheets();
-          await renderPreview();
-        });
-      });
-
-      // Duplex Flip (Short / Long)
-      document.querySelectorAll('.flip-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          state.flipEdge = btn.dataset.flip;
-          document.querySelectorAll('.flip-btn').forEach(b => b.classList.toggle('active', b === btn));
-          updateDuplexTip();
-          await renderPreview();
-        });
-      });
-
-      // Orientation (Landscape / Portrait)
-      document.querySelectorAll('.orient-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          state.orientation = btn.dataset.orient;
-          document.querySelectorAll('.orient-btn').forEach(b => b.classList.toggle('active', b === btn));
-          updateDuplexTip();
-          computeImpositionSheets();
-          await renderPreview();
-        });
-      });
-
-      // Source Page Rotation (0 / 90 / 180 / 270)
-      document.querySelectorAll('.srcrot-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          state.sourceRotation = parseInt(btn.dataset.srcrot, 10);
-          document.querySelectorAll('.srcrot-btn').forEach(b => b.classList.toggle('active', b === btn));
-          computeImpositionSheets();
-          await renderPreview();
-        });
-      });
-
-      // Output Sheet Rotation (0 / 90 / 180 / 270)
-      document.querySelectorAll('.sheetrot-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          state.sheetRotation = parseInt(btn.dataset.sheetrot, 10);
-          document.querySelectorAll('.sheetrot-btn').forEach(b => b.classList.toggle('active', b === btn));
-          updateDuplexTip();
-          computeImpositionSheets();
-          await renderPreview();
-        });
-      });
-
-      // Back-Side Rotation Override
-      document.getElementById('backRotation').addEventListener('change', async (e) => {
-        state.backRotation = e.target.value;
-        await renderPreview();
-      });
-
-      // Preview Angle (Reading vs As Exported)
-      document.querySelectorAll('.prevrot-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          state.previewAngle = btn.dataset.prevrot;
-          document.querySelectorAll('.prevrot-btn').forEach(b => b.classList.toggle('active', b === btn));
-          await renderPreview();
-        });
-      });
-
-      // Page Range
-      document.getElementById('pageRange').addEventListener('input', async (e) => {
-        state.pageRange = e.target.value;
-        computeImpositionSheets();
-        await renderPreview();
-      });
-
-      // Paper Size, Fit Mode, Blank Pad Position
-      document.getElementById('paperSize').addEventListener('change', async (e) => {
-        state.paperSize = e.target.value;
-        computeImpositionSheets();
-        await renderPreview();
-      });
-
-      document.getElementById('fitMode').addEventListener('change', async (e) => {
-        state.fitMode = e.target.value;
-        await renderPreview();
-      });
-
-      document.getElementById('blankPadPosition').addEventListener('change', async (e) => {
-        state.blankPadPosition = e.target.value;
-        computeImpositionSheets();
-        await renderPreview();
-      });
-
-      // Margins & Creep
-      ['outerMargin', 'innerGutter', 'creepMm'].forEach(id => {
-        document.getElementById(id).addEventListener('input', async () => {
-          state.outerMarginMm = parseFloat(document.getElementById('outerMargin').value) || 0;
-          state.innerGutterMm = parseFloat(document.getElementById('innerGutter').value) || 0;
-          state.creepMm = parseFloat(document.getElementById('creepMm').value) || 0;
-          await renderPreview();
-        });
-      });
-
-      // Marks checkboxes
-      const markBindings = [
-        ['markFold', 'markFold'],
-        ['markCrop', 'markCrop'],
-        ['markBorder', 'markBorder'],
-        ['markSlug', 'markSlug']
-      ];
-      markBindings.forEach(([elId, prop]) => {
-        document.getElementById(elId).addEventListener('change', async (e) => {
-          state[prop] = e.target.checked;
-          await renderPreview();
-        });
-      });
-
-      // View Mode (Single / All Sheets)
-      document.getElementById('viewSingleBtn').addEventListener('click', async () => {
-        state.viewMode = 'single';
-        document.getElementById('viewSingleBtn').classList.add('active');
-        document.getElementById('viewGridBtn').classList.remove('active');
-        await renderPreview();
-      });
-
-      document.getElementById('viewGridBtn').addEventListener('click', async () => {
-        state.viewMode = 'grid';
-        document.getElementById('viewGridBtn').classList.add('active');
-        document.getElementById('viewSingleBtn').classList.remove('active');
-        await renderPreview();
-      });
-
-      // Sheet Navigation
-      document.getElementById('prevSheetBtn').addEventListener('click', async () => {
-        if (state.currentSheetIdx > 0) {
-          state.currentSheetIdx--;
-          await renderPreview();
-        }
-      });
-
-      document.getElementById('nextSheetBtn').addEventListener('click', async () => {
-        if (state.currentSheetIdx < state.sheets.length - 1) {
-          state.currentSheetIdx++;
-          await renderPreview();
-        }
-      });
-
-      // Zoom Controls
-      document.getElementById('zoomInBtn').addEventListener('click', async () => {
-        state.zoom = Math.min(2.0, +(state.zoom + 0.15).toFixed(2));
-        document.getElementById('zoomLabel').textContent = `${Math.round(state.zoom * 100)}%`;
-        await renderPreview();
-      });
-
-      document.getElementById('zoomOutBtn').addEventListener('click', async () => {
-        state.zoom = Math.max(0.5, +(state.zoom - 0.15).toFixed(2));
-        document.getElementById('zoomLabel').textContent = `${Math.round(state.zoom * 100)}%`;
-        await renderPreview();
-      });
-
-      // Download Booklet PDF
-      document.getElementById('downloadBtn').addEventListener('click', async () => {
-        if (!state.sourceBytes) return;
-        const btn = document.getElementById('downloadBtn');
-        const origHtml = btn.innerHTML;
-        btn.disabled = true;
-        btn.innerHTML = `<span class="animate-pulse">Generating PDF...</span>`;
-        try {
-          const bytes = await generateBookletPdfBytes();
-          const blob = new Blob([bytes], { type: 'application/pdf' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          const baseName = state.fileName.replace(/\.pdf$/i, '') || 'pikupress-document';
-          a.href = url;
-          a.download = `${baseName}-booklet.pdf`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
-        } finally {
-          btn.disabled = false;
-          btn.innerHTML = origHtml;
-          if (window.lucide) lucide.createIcons();
-        }
-      });
-
-      // Print Directly
-      document.getElementById('printBtn').addEventListener('click', async () => {
-        if (!state.sourceBytes) return;
-        const btn = document.getElementById('printBtn');
-        btn.disabled = true;
-        try {
-          const bytes = await generateBookletPdfBytes();
-          const blob = new Blob([bytes], { type: 'application/pdf' });
-          const url = URL.createObjectURL(blob);
-          const frame = document.getElementById('printFrame');
-          frame.onload = () => {
-            frame.contentWindow?.focus();
-            frame.contentWindow?.print();
-          };
-          frame.src = url;
-        } finally {
-          btn.disabled = false;
-        }
-      });
-
-      window.addEventListener('resize', () => {
+      const debouncedRenderPreview = debounce(() => {
         if (state.pdfjsDoc) renderPreview();
-      });
-    }
+      }, 120);
 
-    // Boot Application
-    document.addEventListener('DOMContentLoaded', () => {
-      initTheme();
-      bindEvents();
-      if (window.lucide) lucide.createIcons();
-    });
+      // =========================================================================
+      // 7. VECTOR PDF EXPORT ENGINE (PDF-LIB)
+      // =========================================================================
+      function toPdfRect(topDownRect, sheetH) {
+        return {
+          x: topDownRect.x,
+          y: sheetH - topDownRect.y - topDownRect.h,
+          w: topDownRect.w,
+          h: topDownRect.h
+        };
+      }
+
+      function drawRotatedEmbeddedPage(outPage, embedded, slotPdf, clipPdf, totalAngleDeg, pdfOps) {
+        const { degrees, pushGraphicsState, popGraphicsState, rectangle, clip, endPath } = pdfOps;
+        if (clipPdf.w <= 0 || clipPdf.h <= 0) return;
+
+        const angle = normalizeAngle(totalAngleDeg);
+        const srcSwapped = angle === 90 || angle === 270;
+        const effW = srcSwapped ? embedded.height : embedded.width;
+        const effH = srcSwapped ? embedded.width : embedded.height;
+        const fitted = fitContentInSlot(effW, effH, slotPdf);
+
+        const cx = fitted.x + fitted.w / 2;
+        const cy = fitted.y + fitted.h / 2;
+
+        // Clip cleanly to match preview (prevents Fill/Actual/Creep bleed across slots)
+        outPage.pushOperators(
+          pushGraphicsState(),
+          rectangle(clipPdf.x, clipPdf.y, clipPdf.w, clipPdf.h),
+          clip(),
+          endPath()
+        );
+
+        if (angle === 0) {
+          outPage.drawPage(embedded, {
+            x: fitted.x,
+            y: fitted.y,
+            width: fitted.w,
+            height: fitted.h
+          });
+        } else if (angle === 90) {
+          // 90° CW -> PDF -90°
+          outPage.drawPage(embedded, {
+            x: cx - fitted.w / 2,
+            y: cy + fitted.h / 2,
+            width: fitted.h,
+            height: fitted.w,
+            rotate: degrees(-90)
+          });
+        } else if (angle === 180) {
+          outPage.drawPage(embedded, {
+            x: cx + fitted.w / 2,
+            y: cy + fitted.h / 2,
+            width: fitted.w,
+            height: fitted.h,
+            rotate: degrees(180)
+          });
+        } else if (angle === 270) {
+          // 90° CCW -> PDF +90°
+          outPage.drawPage(embedded, {
+            x: cx + fitted.w / 2,
+            y: cy - fitted.h / 2,
+            width: fitted.h,
+            height: fitted.w,
+            rotate: degrees(90)
+          });
+        }
+
+        outPage.pushOperators(popGraphicsState());
+      }
+
+      function applyWholeSheetRotation(sourceBytes, sheetW, sheetH, rotationDeg, PDFLibRef) {
+        return (async () => {
+          const { PDFDocument, degrees } = PDFLibRef;
+          const unrotatedDoc = await PDFDocument.load(sourceBytes);
+          const finalDoc = await PDFDocument.create();
+          const pages = unrotatedDoc.getPages();
+
+          for (const p of pages) {
+            const embeddedSheet = await finalDoc.embedPage(p);
+            if (rotationDeg === 90) {
+              const finalPage = finalDoc.addPage([sheetH, sheetW]);
+              finalPage.drawPage(embeddedSheet, {
+                x: 0,
+                y: sheetW,
+                width: sheetW,
+                height: sheetH,
+                rotate: degrees(-90)
+              });
+            } else if (rotationDeg === 180) {
+              const finalPage = finalDoc.addPage([sheetW, sheetH]);
+              finalPage.drawPage(embeddedSheet, {
+                x: sheetW,
+                y: sheetH,
+                width: sheetW,
+                height: sheetH,
+                rotate: degrees(180)
+              });
+            } else if (rotationDeg === 270) {
+              const finalPage = finalDoc.addPage([sheetH, sheetW]);
+              finalPage.drawPage(embeddedSheet, {
+                x: sheetH,
+                y: 0,
+                width: sheetW,
+                height: sheetH,
+                rotate: degrees(90)
+              });
+            }
+          }
+          return await finalDoc.save();
+        })();
+      }
+
+      async function generateBookletPdfBytes() {
+        const {
+          PDFDocument,
+          rgb,
+          StandardFonts,
+          degrees,
+          pushGraphicsState,
+          popGraphicsState,
+          rectangle,
+          clip,
+          endPath
+        } = PDFLib;
+
+        const pdfOps = { degrees, pushGraphicsState, popGraphicsState, rectangle, clip, endPath };
+        const srcDoc = await PDFDocument.load(state.sourceBytes);
+        const outDoc = await PDFDocument.create();
+        const font = await outDoc.embedFont(StandardFonts.Helvetica);
+
+        const srcPages = srcDoc.getPages();
+        const { width: sheetW, height: sheetH } = getOutputSheetDimensions();
+        const rotate180 = shouldRotateBack180();
+
+        const embeddedMap = new Map();
+        const neededIndices = new Set();
+        state.sheets.forEach(s => {
+          [...s.front, ...s.back].forEach(p => {
+            if (p) neededIndices.add(p - 1);
+          });
+        });
+
+        for (const idx of neededIndices) {
+          const srcPage = srcPages[idx];
+          const box = srcPage.getCropBox() || srcPage.getMediaBox();
+          const intrinsicRot = normalizeAngle(srcPage.getRotation().angle || 0);
+          const embedded = await outDoc.embedPage(srcPage, {
+            left: box.x,
+            bottom: box.y,
+            right: box.x + box.width,
+            top: box.y + box.height
+          });
+          embeddedMap.set(idx + 1, { embedded, intrinsicRot });
+        }
+
+        for (const sheet of state.sheets) {
+          const slotsTopDown = computeSlotRects(sheetW, sheetH, sheet.creepRatio || 0);
+
+          for (const sideName of ['front', 'back']) {
+            const outPage = outDoc.addPage([sheetW, sheetH]);
+            const isFlippedSide = sideName === 'back' && rotate180;
+            const pair = isFlippedSide ? [...sheet[sideName]].reverse() : sheet[sideName];
+
+            for (let i = 0; i < 2; i++) {
+              const pageNum = pair[i];
+              const slotTopDown = slotsTopDown[i];
+              const slotPdf = toPdfRect(slotTopDown, sheetH);
+              const clipPdf = toPdfRect(slotTopDown.clip, sheetH);
+
+              if (state.markBorder && clipPdf.w > 0 && clipPdf.h > 0) {
+                outPage.drawRectangle({
+                  x: clipPdf.x,
+                  y: clipPdf.y,
+                  width: clipPdf.w,
+                  height: clipPdf.h,
+                  borderColor: rgb(0.78, 0.82, 0.87),
+                  borderWidth: 0.5
+                });
+              }
+
+              if (!pageNum) continue;
+              const entry = embeddedMap.get(pageNum);
+              if (!entry) continue;
+
+              const totalAngleDeg = normalizeAngle(
+                entry.intrinsicRot + state.sourceRotation + (isFlippedSide ? 180 : 0)
+              );
+              drawRotatedEmbeddedPage(outPage, entry.embedded, slotPdf, clipPdf, totalAngleDeg, pdfOps);
+            }
+
+            const marks = computeMarkGeometry(sheetW, sheetH, sheet, sideName, pair);
+
+            if (state.markFold) {
+              outPage.drawLine({
+                start: { x: marks.foldLine.x1, y: sheetH - marks.foldLine.y1 },
+                end: { x: marks.foldLine.x2, y: sheetH - marks.foldLine.y2 },
+                thickness: 0.6,
+                color: rgb(0.45, 0.48, 0.9),
+                dashArray: [4, 4]
+              });
+            }
+
+            if (state.markCrop) {
+              const c = rgb(0.1, 0.1, 0.1);
+              for (const line of marks.cropLines) {
+                outPage.drawLine({
+                  start: { x: line.x1, y: sheetH - line.y1 },
+                  end: { x: line.x2, y: sheetH - line.y2 },
+                  thickness: 0.5,
+                  color: c
+                });
+              }
+            }
+
+            if (state.markSlug) {
+              outPage.drawText(marks.slugText, {
+                x: 10,
+                y: 5,
+                size: 7,
+                font,
+                color: rgb(0.42, 0.46, 0.53)
+              });
+            }
+          }
+        }
+
+        const unrotatedBytes = await outDoc.save();
+        if (state.sheetRotation !== 0) {
+          return await applyWholeSheetRotation(unrotatedBytes, sheetW, sheetH, state.sheetRotation, PDFLib);
+        }
+        return unrotatedBytes;
+      }
+
+      // =========================================================================
+      // 8. PDF LOADING & SAMPLE ZINE GENERATOR
+      // =========================================================================
+      async function loadPdfBuffer(arrayBuffer, fileName) {
+        if (!window.pdfjsLib || !window.PDFLib) {
+          showToast('PDF libraries failed to load. Check your internet connection and reload.', 'error');
+          return;
+        }
+
+        try {
+          const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
+          const pdfjsDoc = await loadingTask.promise;
+          const firstPage = await pdfjsDoc.getPage(1);
+          const vp = firstPage.getViewport({ scale: 1 });
+
+          pageBitmapCache.clear();
+          state.sourceBytes = arrayBuffer;
+          state.fileName = fileName;
+          state.pdfjsDoc = pdfjsDoc;
+          state.totalSourcePages = pdfjsDoc.numPages;
+          state.firstPageSize = [vp.width, vp.height];
+          state.currentSheetIdx = 0;
+
+          dom.docStatusBar.classList.remove('hidden');
+          dom.headerFileName.textContent = fileName;
+          dom.headerPageCount.textContent = `${state.totalSourcePages} ${state.totalSourcePages === 1 ? 'page' : 'pages'}`;
+          dom.sidebarFileName.textContent = fileName;
+          dom.sidebarFileMeta.textContent = `${state.totalSourcePages} pages • ${(arrayBuffer.byteLength / 1024).toFixed(1)} KB`;
+
+          dom.downloadBtn.disabled = false;
+          dom.printBtn.disabled = false;
+
+          computeImpositionSheets();
+          await renderPreview();
+        } catch (err) {
+          console.error('Failed to load PDF:', err);
+          const msg = err?.name === 'PasswordException'
+            ? 'This PDF is password-protected. Please unlock it first.'
+            : 'Could not read this PDF file. It may be corrupted or unsupported.';
+          showToast(msg, 'error');
+        }
+      }
+
+      async function createSampleZinePdf() {
+        if (!window.PDFLib) {
+          showToast('PDF library failed to load. Check your connection and reload.', 'error');
+          return;
+        }
+        try {
+          const { PDFDocument, rgb, StandardFonts } = PDFLib;
+          const doc = await PDFDocument.create();
+          const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+          const fontReg = await doc.embedFont(StandardFonts.Helvetica);
+
+          const totalPages = 10;
+          const palette = [
+            rgb(0.31, 0.27, 0.90),
+            rgb(0.05, 0.58, 0.53),
+            rgb(0.85, 0.35, 0.16),
+            rgb(0.15, 0.39, 0.92),
+            rgb(0.49, 0.23, 0.93),
+            rgb(0.06, 0.46, 0.43),
+            rgb(0.75, 0.15, 0.45),
+            rgb(0.12, 0.25, 0.68),
+            rgb(0.80, 0.45, 0.05),
+            rgb(0.12, 0.16, 0.23)
+          ];
+
+          for (let i = 1; i <= totalPages; i++) {
+            const page = doc.addPage([419.53, 595.28]); // A5 Portrait
+            const accent = palette[i - 1];
+
+            page.drawRectangle({ x: 24, y: 24, width: 371.5, height: 547.2, borderColor: accent, borderWidth: 2 });
+            page.drawRectangle({ x: 24, y: 484, width: 371.5, height: 87.2, color: accent });
+
+            const title = i === 1 ? 'PIKUPRESS ZINE' : i === totalPages ? 'BACK COVER' : `CHAPTER ${i - 1}`;
+            page.drawText(title, { x: 44, y: 518, size: 22, font: fontBold, color: rgb(1, 1, 1) });
+
+            page.drawText(`Page ${i}`, {
+              x: 148,
+              y: 285,
+              size: 46,
+              font: fontBold,
+              color: accent
+            });
+
+            page.drawText('Sample 10-page A5 document for booklet imposition.', {
+              x: 68,
+              y: 235,
+              size: 10.5,
+              font: fontReg,
+              color: rgb(0.35, 0.4, 0.48)
+            });
+
+            page.drawText(`${i} / ${totalPages}`, {
+              x: 195,
+              y: 42,
+              size: 11,
+              font: fontBold,
+              color: accent
+            });
+          }
+
+          const bytes = await doc.save();
+          await loadPdfBuffer(bytes.buffer, 'pikupress-sample-zine.pdf');
+        } catch (err) {
+          console.error('Failed to generate sample PDF:', err);
+          showToast('Could not generate the sample PDF.', 'error');
+        }
+      }
+
+      // =========================================================================
+      // 9. EVENT WIRING
+      // =========================================================================
+      function bindSegmentedGroup(groupName, onSelect) {
+        const group = document.querySelector(`[data-seg-group="${groupName}"]`);
+        if (!group) return;
+        group.querySelectorAll('.seg-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setSegGroupActive(groupName, btn.dataset.val);
+            onSelect(btn.dataset.val);
+          });
+        });
+      }
+
+      async function updateImpositionAndPreview() {
+        updateContextualHintsAndAvailability();
+        computeImpositionSheets();
+        await renderPreview();
+      }
+
+      function bindEvents() {
+        const triggerFilePicker = () => dom.pdfInput.click();
+        dom.heroUploadBtn.addEventListener('click', triggerFilePicker);
+        dom.changeFileBtn.addEventListener('click', triggerFilePicker);
+
+        dom.pdfInput.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            const buf = await file.arrayBuffer();
+            await loadPdfBuffer(buf, file.name);
+          } catch (err) {
+            console.error('Failed reading selected file:', err);
+            showToast('Failed to read the selected file.', 'error');
+          } finally {
+            dom.pdfInput.value = '';
+          }
+        });
+
+        // Drag and drop anywhere on window
+        window.addEventListener('dragover', (e) => e.preventDefault());
+        window.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          const file = e.dataTransfer?.files?.[0];
+          if (!file) return;
+          if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+            try {
+              const buf = await file.arrayBuffer();
+              await loadPdfBuffer(buf, file.name);
+            } catch (err) {
+              console.error('Failed reading dropped file:', err);
+              showToast('Failed to read the dropped PDF file.', 'error');
+            }
+          } else {
+            showToast('Please drop a valid PDF file.', 'warning');
+          }
+        });
+
+        // Sample PDF buttons
+        dom.loadSampleBtn.addEventListener('click', createSampleZinePdf);
+        dom.heroSampleBtn.addEventListener('click', createSampleZinePdf);
+
+        // Theme segmented control
+        bindSegmentedGroup('theme', (val) => {
+          localStorage.setItem(THEME_STORAGE_KEY, val);
+          applyTheme(val);
+        });
+
+        // Imposition dropdowns
+        dom.impositionMode.addEventListener('change', async (e) => {
+          state.mode = e.target.value;
+          await updateImpositionAndPreview();
+        });
+
+        dom.signatureSize.addEventListener('change', async (e) => {
+          state.signatureSize = parseInt(e.target.value, 10) || 16;
+          await updateImpositionAndPreview();
+        });
+
+        dom.paperSize.addEventListener('change', async (e) => {
+          state.paperSize = e.target.value;
+          await updateImpositionAndPreview();
+        });
+
+        // Consistent segmented controls bound directly to state
+        bindSegmentedGroup('direction', async (val) => {
+          state.direction = val;
+          await updateImpositionAndPreview();
+        });
+
+        bindSegmentedGroup('flipEdge', async (val) => {
+          state.flipEdge = val;
+          await updateImpositionAndPreview();
+        });
+
+        bindSegmentedGroup('orientation', async (val) => {
+          state.orientation = val;
+          await updateImpositionAndPreview();
+        });
+
+        bindSegmentedGroup('blankPadPosition', async (val) => {
+          state.blankPadPosition = val;
+          await updateImpositionAndPreview();
+        });
+
+        bindSegmentedGroup('fitMode', async (val) => {
+          state.fitMode = val;
+          await renderPreview();
+        });
+
+        bindSegmentedGroup('sourceRotation', async (val) => {
+          state.sourceRotation = parseInt(val, 10) || 0;
+          await updateImpositionAndPreview();
+        });
+
+        bindSegmentedGroup('sheetRotation', async (val) => {
+          state.sheetRotation = parseInt(val, 10) || 0;
+          await updateImpositionAndPreview();
+        });
+
+        bindSegmentedGroup('backRotation', async (val) => {
+          state.backRotation = val;
+          updateContextualHintsAndAvailability();
+          await renderPreview();
+        });
+
+        bindSegmentedGroup('previewAngle', async (val) => {
+          state.previewAngle = val;
+          await renderPreview();
+        });
+
+        bindSegmentedGroup('viewMode', async (val) => {
+          state.viewMode = val;
+          await renderPreview();
+        });
+
+        // Page range (debounced)
+        dom.pageRange.addEventListener('input', debounce(async (e) => {
+          state.pageRange = e.target.value;
+          computeImpositionSheets();
+          await renderPreview();
+        }, 180));
+
+        // Margins & Creep (clamped & debounced)
+        const onGeometryInput = debounce(async () => {
+          state.outerMarginMm = clampNumber(dom.outerMargin.value, 0, 50, 0);
+          state.innerGutterMm = clampNumber(dom.innerGutter.value, 0, 50, 0);
+          state.creepMm = clampNumber(dom.creepMm.value, 0, 15, 0);
+          await renderPreview();
+        }, 100);
+
+        [dom.outerMargin, dom.innerGutter, dom.creepMm].forEach(input => {
+          input.addEventListener('input', onGeometryInput);
+        });
+
+        // Printer marks checkboxes
+        const markMap = [
+          [dom.markFold, 'markFold'],
+          [dom.markCrop, 'markCrop'],
+          [dom.markBorder, 'markBorder'],
+          [dom.markSlug, 'markSlug']
+        ];
+        markMap.forEach(([el, prop]) => {
+          el.addEventListener('change', async (e) => {
+            state[prop] = e.target.checked;
+            await renderPreview();
+          });
+        });
+
+        // Reset defaults
+        dom.resetSettingsBtn.addEventListener('click', async () => {
+          Object.assign(state, DEFAULT_OPTIONS);
+          state.currentSheetIdx = 0;
+          syncAllControlsFromState();
+          computeImpositionSheets();
+          await renderPreview();
+          showToast('All options reset to defaults.');
+        });
+
+        // Sheet navigation
+        dom.prevSheetBtn.addEventListener('click', async () => {
+          if (state.currentSheetIdx > 0) {
+            state.currentSheetIdx--;
+            await renderPreview();
+          }
+        });
+
+        dom.nextSheetBtn.addEventListener('click', async () => {
+          if (state.currentSheetIdx < state.sheets.length - 1) {
+            state.currentSheetIdx++;
+            await renderPreview();
+          }
+        });
+
+        // Keyboard sheet navigation
+        window.addEventListener('keydown', async (e) => {
+          if (state.viewMode !== 'single' || !state.sheets.length) return;
+          const tag = document.activeElement?.tagName;
+          if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+          if (e.key === 'ArrowLeft' && state.currentSheetIdx > 0) {
+            e.preventDefault();
+            state.currentSheetIdx--;
+            await renderPreview();
+          } else if (e.key === 'ArrowRight' && state.currentSheetIdx < state.sheets.length - 1) {
+            e.preventDefault();
+            state.currentSheetIdx++;
+            await renderPreview();
+          }
+        });
+
+        // Zoom controls
+        dom.zoomInBtn.addEventListener('click', async () => {
+          state.zoom = Math.min(2.0, +(state.zoom + 0.15).toFixed(2));
+          dom.zoomResetBtn.textContent = `${Math.round(state.zoom * 100)}%`;
+          await renderPreview();
+        });
+
+        dom.zoomOutBtn.addEventListener('click', async () => {
+          state.zoom = Math.max(0.5, +(state.zoom - 0.15).toFixed(2));
+          dom.zoomResetBtn.textContent = `${Math.round(state.zoom * 100)}%`;
+          await renderPreview();
+        });
+
+        dom.zoomResetBtn.addEventListener('click', async () => {
+          state.zoom = 1.0;
+          dom.zoomResetBtn.textContent = '100%';
+          await renderPreview();
+        });
+
+        // Download Booklet PDF
+        dom.downloadBtn.addEventListener('click', async () => {
+          if (!state.sourceBytes) return;
+          dom.downloadBtn.disabled = true;
+          dom.downloadBtnLabel.textContent = 'Generating PDF...';
+          dom.downloadBtnLabel.classList.add('animate-pulse');
+
+          try {
+            const bytes = await generateBookletPdfBytes();
+            const blob = new Blob([bytes], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const baseName = state.fileName.replace(/\.pdf$/i, '') || 'pikupress-document';
+            a.href = url;
+            a.download = `${baseName}-booklet.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+          } catch (err) {
+            console.error('PDF export failed:', err);
+            showToast('Failed to generate booklet PDF. The source PDF may be encrypted or unsupported.', 'error');
+          } finally {
+            dom.downloadBtn.disabled = !state.sourceBytes;
+            dom.downloadBtnLabel.textContent = 'Download Booklet PDF';
+            dom.downloadBtnLabel.classList.remove('animate-pulse');
+          }
+        });
+
+        // Print Directly
+        dom.printBtn.addEventListener('click', async () => {
+          if (!state.sourceBytes) return;
+          dom.printBtn.disabled = true;
+
+          try {
+            const bytes = await generateBookletPdfBytes();
+            const blob = new Blob([bytes], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+
+            if (state.activePrintUrl) {
+              URL.revokeObjectURL(state.activePrintUrl);
+            }
+            state.activePrintUrl = url;
+
+            dom.printFrame.onload = () => {
+              try {
+                dom.printFrame.contentWindow?.focus();
+                dom.printFrame.contentWindow?.print();
+              } catch (printErr) {
+                console.error('Print trigger failed:', printErr);
+                window.open(url, '_blank', 'noopener');
+              }
+            };
+            dom.printFrame.src = url;
+          } catch (err) {
+            console.error('Print preparation failed:', err);
+            showToast('Could not prepare the booklet PDF for printing.', 'error');
+          } finally {
+            dom.printBtn.disabled = !state.sourceBytes;
+          }
+        });
+
+        window.addEventListener('resize', debouncedRenderPreview);
+      }
+
+      // =========================================================================
+      // 10. BOOT
+      // =========================================================================
+      document.addEventListener('DOMContentLoaded', () => {
+        cacheDom();
+        initTheme();
+        syncAllControlsFromState();
+        bindEvents();
+        if (window.lucide) lucide.createIcons();
+      });
+    })();
   </script>
 </body>
 </html>
